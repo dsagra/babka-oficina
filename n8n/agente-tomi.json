@@ -79,7 +79,7 @@
     },
     {
       "parameters": {
-        "url": "https://overpass-api.de/api/interpreter",
+        "url": "https://overpass.private.coffee/api/interpreter",
         "sendQuery": true,
         "queryParameters": {
           "parameters": [
@@ -102,7 +102,7 @@
           "batching": {
             "batch": {
               "batchSize": 1,
-              "batchInterval": 3000
+              "batchInterval": 5000
             }
           },
           "timeout": 120000
