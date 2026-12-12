@@ -125,7 +125,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Limpia los resultados, asigna cada negocio a su barrio y se queda solo con los que todavía no vio\nconst s = $getWorkflowStaticData('global');\ns.vistos = s.vistos || {};\ns.prospectos = s.prospectos || [];\nconst barrios = $('Barrios').first().json.barrios;\nconst TIPO = { cafe: 'Café', bakery: 'Panadería', pastry: 'Pastelería', deli: 'Almacén gourmet', health_food: 'Dietética' };\nconst hoy = new Date().toISOString().slice(0, 10);\nconst cuenta = Object.fromEntries(barrios.map(b => [b[0], 0]));\nconst out = [];\nlet resumen;\n// A veces la respuesta llega como texto: la convertimos\nlet j = $input.first().json;\nif (typeof j.data === 'string') { try { j = JSON.parse(j.data); } catch (err) {} }\nif (!Array.isArray(j.elements)) {\n  const crudo = typeof j.data === 'string' ? j.data : JSON.stringify(j);\n  const msg = j.error ? (j.error.message || JSON.stringify(j.error)) : crudo.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ');\n  resumen = 'Error al buscar: ' + msg.slice(0, 140);\n} else {\n  for (const e of j.elements) {\n    const t = e.tags || {};\n    if (!t.name) continue;\n    const lat = e.lat ?? (e.center && e.center.lat), lon = e.lon ?? (e.center && e.center.lon);\n    const b = barrios.find(([, c]) => lat >= c[0] && lat <= c[2] && lon >= c[1] && lon <= c[3]);\n    if (!b) continue; // está en la zona pero fuera de los barrios elegidos\n    const barrio = b[0];\n    cuenta[barrio]++;\n    const key = e.type + '/' + e.id;\n    if (s.vistos[key]) continue;\n    s.vistos[key] = hoy;\n    const p = {\n      nombre: t.name,\n      tipo: TIPO[t.amenity] || TIPO[t.shop] || '',\n      barrio,\n      direccion: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '),\n      web: t.website || t['contact:website'] || '',\n      telefono: t.phone || t['contact:phone'] || '',\n      instagram: t['contact:instagram'] || t.instagram || '',\n      mapa: 'https://www.openstreetmap.org/' + key,\n      encontrado: hoy,\n    };\n    s.prospectos.push(p);\n    out.push({ json: p });\n  }\n  resumen = 'Encontrados por barrio: ' + Object.entries(cuenta).map(([k, v]) => `${k}: ${v}`).join(' · ');\n}\nif (s.prospectos.length > 2000) s.prospectos = s.prospectos.slice(-2000);\nout.push({ json: { resumen } });\nreturn out;"
+        "jsCode": "// Limpia los resultados, asigna cada negocio a su barrio y se queda solo con los que todavía no vio\nconst s = $getWorkflowStaticData('global');\ns.vistos = s.vistos || {};\ns.prospectos = s.prospectos || [];\nconst barrios = $('Barrios').first().json.barrios;\nconst TIPO = { cafe: 'Café', bakery: 'Panadería', pastry: 'Pastelería', deli: 'Almacén gourmet', health_food: 'Dietética' };\nconst hoy = new Date().toISOString().slice(0, 10);\nconst cuenta = Object.fromEntries(barrios.map(b => [b[0], 0]));\nconst out = [];\nlet resumen;\n// A veces la respuesta llega como texto: la convertimos\nlet j = $input.first().json;\nif (typeof j.data === 'string') { try { j = JSON.parse(j.data); } catch (err) {} }\nif (!Array.isArray(j.elements)) {\n  const crudo = typeof j.data === 'string' ? j.data : JSON.stringify(j);\n  const msg = j.error ? (j.error.message || JSON.stringify(j.error)) : crudo.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ');\n  resumen = 'Error al buscar: ' + msg.slice(0, 140);\n} else {\n  for (const e of j.elements) {\n    const t = e.tags || {};\n    if (!t.name) continue;\n    const lat = e.lat ?? (e.center && e.center.lat), lon = e.lon ?? (e.center && e.center.lon);\n    const b = barrios.find(([, c]) => lat >= c[0] && lat <= c[2] && lon >= c[1] && lon <= c[3]);\n    if (!b) continue; // está en la zona pero fuera de los barrios elegidos\n    const barrio = b[0];\n    cuenta[barrio]++;\n    const key = e.type + '/' + e.id;\n    if (s.vistos[key]) continue;\n    s.vistos[key] = hoy;\n    const p = {\n      osm: key,\n      nombre: t.name,\n      tipo: TIPO[t.amenity] || TIPO[t.shop] || '',\n      barrio,\n      direccion: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '),\n      web: t.website || t['contact:website'] || '',\n      telefono: t.phone || t['contact:phone'] || '',\n      instagram: t['contact:instagram'] || t.instagram || '',\n      mapa: 'https://www.openstreetmap.org/' + key,\n      encontrado: hoy,\n    };\n    s.prospectos.push(p);\n    out.push({ json: p });\n  }\n  resumen = 'Encontrados por barrio: ' + Object.entries(cuenta).map(([k, v]) => `${k}: ${v}`).join(' · ');\n}\nif (s.prospectos.length > 2000) s.prospectos = s.prospectos.slice(-2000);\nout.push({ json: { resumen } });\nreturn out;"
       },
       "id": "3dbe6c3a-a6c5-4e92-aecb-9f25310a4169",
       "name": "Solo nuevos",
@@ -220,6 +220,19 @@
         460,
         420
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deja pasar solo los negocios (saca la fila del resumen) para guardarlos en la tabla\nreturn $input.all().filter(i => i.json.nombre);"
+      },
+      "id": "dcaefa98-38d3-44ce-83d9-2ebd1f258de3",
+      "name": "Solo negocios",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        320
+      ]
     }
   ],
   "connections": {
@@ -294,6 +307,11 @@
         [
           {
             "node": "Armar avisos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Solo negocios",
             "type": "main",
             "index": 0
           }
