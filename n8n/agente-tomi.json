@@ -80,15 +80,6 @@
     {
       "parameters": {
         "url": "https://overpass.private.coffee/api/interpreter",
-        "sendQuery": true,
-        "queryParameters": {
-          "parameters": [
-            {
-              "name": "data",
-              "value": "={{ $json.query }}"
-            }
-          ]
-        },
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -106,6 +97,17 @@
             }
           },
           "timeout": 120000
+        },
+        "method": "POST",
+        "sendBody": true,
+        "contentType": "form-urlencoded",
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "data",
+              "value": "={{ $json.query }}"
+            }
+          ]
         }
       },
       "id": "624f3bda-9a8c-455f-a3d9-cfd7dee6326c",
@@ -123,7 +125,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Limpia los resultados y se queda solo con los negocios que todavía no vio\nconst s = $getWorkflowStaticData('global');\ns.vistos = s.vistos || {};\ns.prospectos = s.prospectos || [];\nconst barrios = $('Barrios').all();\nconst TIPO = { cafe: 'Café', bakery: 'Panadería', pastry: 'Pastelería', deli: 'Almacén gourmet', health_food: 'Dietética' };\nconst hoy = new Date().toISOString().slice(0, 10);\nconst out = [];\nconst resumen = [];\n$input.all().forEach((it, i) => {\n  const barrio = barrios[i] ? barrios[i].json.barrio : '';\n  if (!Array.isArray(it.json.elements)) {\n    const msg = it.json.error ? (it.json.error.message || JSON.stringify(it.json.error)).slice(0, 80) : 'respuesta rara';\n    resumen.push(`${barrio}: error (${msg})`);\n    return;\n  }\n  resumen.push(`${barrio}: ${it.json.elements.length}`);\n  for (const e of it.json.elements) {\n    const t = e.tags || {};\n    if (!t.name) continue;\n    const key = e.type + '/' + e.id;\n    if (s.vistos[key]) continue;\n    s.vistos[key] = hoy;\n    const p = {\n      nombre: t.name,\n      tipo: TIPO[t.amenity] || TIPO[t.shop] || '',\n      barrio,\n      direccion: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '),\n      web: t.website || t['contact:website'] || '',\n      telefono: t.phone || t['contact:phone'] || '',\n      instagram: t['contact:instagram'] || t.instagram || '',\n      mapa: 'https://www.openstreetmap.org/' + key,\n      encontrado: hoy,\n    };\n    s.prospectos.push(p);\n    out.push({ json: p });\n  }\n});\nif (s.prospectos.length > 2000) s.prospectos = s.prospectos.slice(-2000);\nout.push({ json: { resumen: 'Encontrados por barrio: ' + resumen.join(' · ') } });\nreturn out;"
+        "jsCode": "// Limpia los resultados y se queda solo con los negocios que todavía no vio\nconst s = $getWorkflowStaticData('global');\ns.vistos = s.vistos || {};\ns.prospectos = s.prospectos || [];\nconst barrios = $('Barrios').all();\nconst TIPO = { cafe: 'Café', bakery: 'Panadería', pastry: 'Pastelería', deli: 'Almacén gourmet', health_food: 'Dietética' };\nconst hoy = new Date().toISOString().slice(0, 10);\nconst out = [];\nconst resumen = [];\n$input.all().forEach((it, i) => {\n  const barrio = barrios[i] ? barrios[i].json.barrio : '';\n  // A veces la respuesta llega como texto: la convertimos\n  let j = it.json;\n  if (typeof j.data === 'string') { try { j = JSON.parse(j.data); } catch (err) {} }\n  it.json = j;\n  if (!Array.isArray(j.elements)) {\n    const crudo = typeof j.data === 'string' ? j.data : JSON.stringify(j);\n    const msg = j.error ? (j.error.message || JSON.stringify(j.error)) : 'respuesta: ' + crudo.replace(/<[^>]*>/g, ' ').replace(/\\s+/g, ' ');\n    resumen.push(`${barrio}: error (${msg.slice(0, 120)})`);\n    return;\n  }\n  resumen.push(`${barrio}: ${it.json.elements.length}`);\n  for (const e of it.json.elements) {\n    const t = e.tags || {};\n    if (!t.name) continue;\n    const key = e.type + '/' + e.id;\n    if (s.vistos[key]) continue;\n    s.vistos[key] = hoy;\n    const p = {\n      nombre: t.name,\n      tipo: TIPO[t.amenity] || TIPO[t.shop] || '',\n      barrio,\n      direccion: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '),\n      web: t.website || t['contact:website'] || '',\n      telefono: t.phone || t['contact:phone'] || '',\n      instagram: t['contact:instagram'] || t.instagram || '',\n      mapa: 'https://www.openstreetmap.org/' + key,\n      encontrado: hoy,\n    };\n    s.prospectos.push(p);\n    out.push({ json: p });\n  }\n});\nif (s.prospectos.length > 2000) s.prospectos = s.prospectos.slice(-2000);\nout.push({ json: { resumen: 'Encontrados por barrio: ' + resumen.join(' · ') } });\nreturn out;"
       },
       "id": "3dbe6c3a-a6c5-4e92-aecb-9f25310a4169",
       "name": "Solo nuevos",
