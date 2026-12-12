@@ -1,0 +1,74 @@
+{
+  "name": "Oficina - prueba",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "b65c6814-6a4c-4b3a-a7c3-ac99aa72862e",
+      "name": "Probar",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const textos = [\n  'Nuevo prospecto: café de especialidad en Colegiales',\n  'Nuevo prospecto: almacén gourmet en Belgrano',\n  'Mensaje listo para revisar: panadería en Villa Crespo',\n];\nreturn [{ json: { agente: 'tomi', estado: 'listo', texto: textos[Math.floor(Math.random() * textos.length)] } }];"
+      },
+      "id": "8be05fea-1db9-4739-b3e5-158ddee204e0",
+      "name": "Armar evento",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/oficina-evento",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {}
+      },
+      "id": "1be9fb9f-502c-4e45-a4b9-989a5825001e",
+      "name": "Avisar a la oficina",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        480,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Probar": {
+      "main": [
+        [
+          {
+            "node": "Armar evento",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar evento": {
+      "main": [
+        [
+          {
+            "node": "Avisar a la oficina",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

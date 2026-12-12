@@ -38,6 +38,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:poi
 .tag{position:absolute;transform:translate(-50%,0);font:500 12px "Pixelify Sans",sans-serif;color:#fff;background:rgba(12,11,26,.78);padding:1px 6px;border-radius:3px;white-space:nowrap}
 .tag.sel{background:var(--acc);color:#1b1a2e}
 .note{font-size:13px;color:var(--mut);margin:8px 2px 0}
+.note.on{color:var(--ok)}
 @media(max-width:600px){.bub{font-size:10px;padding:2px 4px;border-width:1px}.tag{font-size:10px;padding:0 4px}}
 .side{display:grid;gap:16px;align-content:start}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:16px}
@@ -64,7 +65,7 @@ time{color:var(--acc);font:500 13px "Pixelify Sans",sans-serif;margin-right:8px}
 <main>
   <div class="wrap">
     <div class="stage"><canvas id="cv" width="320" height="180" aria-label="Oficina en pixel art con cinco agentes trabajando"></canvas><div class="ov" id="ov"></div></div>
-    <p class="note">Datos de ejemplo: los agentes todavía no están conectados a n8n.</p>
+    <p class="note" id="note">Datos de ejemplo: los agentes todavía no están conectados a n8n.</p>
   </div>
   <aside class="side">
     <section class="card" id="detail"></section>
@@ -79,7 +80,8 @@ const W=320,H=180;
 const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 const ov=document.getElementById('ov'),det=document.getElementById('detail'),listEl=document.getElementById('list'),feedEl=document.getElementById('feed');
 const pauseB=document.getElementById('pause'),speedB=document.getElementById('speed');
-let now=0,sel=null,paused=false,spd=1,last=performance.now();
+let now=0,sel=null,paused=false,spd=1,last=performance.now(),live=false,lastId=0;
+const N8N='http://localhost:5678/webhook/oficina-eventos',noteEl=document.getElementById('note');
 const feed=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -152,24 +154,25 @@ const cy=y=>y<=80?44:96;
 function go(a,t){const p=[],ca=cy(a.y),ct=cy(t.y);p.push({x:a.x,y:ca});
  if(ca!==ct){const l=LANES.reduce((m,v)=>Math.abs(v-a.x)+Math.abs(v-t.x)<Math.abs(m-a.x)+Math.abs(m-t.x)?v:m);p.push({x:l,y:ca},{x:l,y:ct})}
  p.push({x:t.x,y:ct},{x:t.x,y:t.y});a.path=p}
-function result(a){const r={t:fmt(new Date()),txt:pick(a.res)};a.log.unshift(r);if(a.log.length>8)a.log.length=8;a.done++;a.flash=1.4;
+function result(a,txt,when){const r={t:fmt(when||new Date()),txt:txt||pick(a.res)};a.log.unshift(r);if(a.log.length>8)a.log.length=8;a.done++;a.flash=1.4;
  feed.unshift({a,r,ts:Date.now()});if(feed.length>30)feed.length=30;renderFeed();if(a===sel)renderDetail()}
 function next(a){
- if(a.state==='work'){result(a);
-  if(Math.random()<.45){const s=pick(a.trips);a.dest=s;go(a,ST[s]);a.state='walk';a.bub=TRIP[s];a.status='Yendo: '+ST[s].label.toLowerCase()}
-  else{a.t=rnd(3,6);a.bub=pick(a.work)}}
+ if(a.state==='work'){if(!live)result(a);
+  if(Math.random()<(live?.25:.45)&&!(live&&a.liveUntil>now)){const s=pick(a.trips);a.dest=s;go(a,ST[s]);a.state='walk';a.bub=TRIP[s];a.status='Yendo: '+ST[s].label.toLowerCase()}
+  else{a.t=rnd(3,6);if(!live)a.bub=pick(a.work)}}
  else if(a.state==='station'){go(a,a.seat);a.state='back';a.bub=null;a.status='Volviendo al escritorio'}}
 function arrive(a){
  if(a.state==='walk'){a.state='station';a.t=rnd(2,3.5);a.face='up';a.status=TRIP[a.dest]}
- else if(a.state==='back'){a.state='work';a.face='down';a.t=rnd(3,6);a.bub=pick(a.work)}}
+ else if(a.state==='back'){a.state='work';a.face='down';a.t=rnd(3,6);if(live){a.bub=null;a.status='Esperando trabajo'}else a.bub=pick(a.work)}}
 function upd(a,dt){
  if(a.flash>0)a.flash-=dt;
+ if(live&&a.liveUntil&&now>a.liveUntil&&a.state==='work'){a.liveUntil=0;a.bub=null;a.status='Esperando trabajo'}
  if(a.path.length){const p=a.path[0],dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy),s=34*dt;a.f+=dt;
   if(d<=s){a.x=p.x;a.y=p.y;a.path.shift();if(!a.path.length)arrive(a)}
   else{a.x+=dx/d*s;a.y+=dy/d*s;a.face=Math.abs(dy)>Math.abs(dx)?(dy<0?'up':'down'):(dx<0?'left':'right')}
   return}
  a.t-=dt;if(a.t<=0)next(a)}
-const stText=a=>a.state==='work'?a.bub:a.status;
+const stText=a=>a.state==='work'?(a.bub||a.status):a.status;
 
 /* dibujo */
 function chair(a){const {x,y}=a.seat;R(cx,'#33304f',x-6,y-16,12,10);R(cx,'#2a2742',x-6,y-7,12,3)}
@@ -201,11 +204,11 @@ listEl.addEventListener('click',e=>{const bt=e.target.closest('.ag');if(bt)selec
 function select(a){sel=a;listEl.querySelectorAll('.ag').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.id===a.id));renderDetail()}
 function renderDetail(){const a=sel;
  det.innerHTML=`<div class="dh"><i style="background:${a.shirt}"></i><div><h2>${a.name}</h2><p>${a.role} · <span class="grp">${a.grp}</span></p></div></div>
- <dl><dt>Qué hace</dt><dd>${a.flow}</dd><dt>Se activa</dt><dd>${a.trig}</dd><dt>Herramientas</dt><dd>${a.tools}</dd><dt>Ahora</dt><dd id="dnow"></dd><dt>Hoy</dt><dd class="big" id="dcount"></dd></dl>
- <h3>Últimos resultados</h3><ol>${a.log.map(r=>`<li><time>${esc(r.t)}</time>${esc(r.txt)}</li>`).join('')}</ol>`;live()}
+ <dl><dt>Qué hace</dt><dd>${a.flow}</dd><dt>Se activa</dt><dd>${a.trig}</dd><dt>Herramientas</dt><dd>${a.tools}</dd><dt>Ahora</dt><dd id="dnow"></dd><dt>Resultados</dt><dd class="big" id="dcount"></dd></dl>
+ <h3>Últimos resultados</h3><ol>${a.log.map(r=>`<li><time>${esc(r.t)}</time>${esc(r.txt)}</li>`).join('')}</ol>`;liveUI()}
 function renderFeed(){feedEl.innerHTML=feed.slice(0,12).map(f=>`<li><time>${esc(f.r.t)}</time><b style="color:${f.a.shirt}">${f.a.name}</b>${esc(f.r.txt)}</li>`).join('')}
-function live(){AG.forEach(a=>{document.getElementById('s-'+a.id).textContent=stText(a);document.getElementById('c-'+a.id).textContent=a.done});
- const n=document.getElementById('dnow'),c=document.getElementById('dcount');if(n&&sel){n.textContent=stText(sel);c.textContent=sel.done+' resultados'}}
+function liveUI(){AG.forEach(a=>{document.getElementById('s-'+a.id).textContent=stText(a);document.getElementById('c-'+a.id).textContent=a.done});
+ const n=document.getElementById('dnow'),c=document.getElementById('dcount');if(n&&sel){n.textContent=stText(sel);c.textContent=sel.done}}
 
 cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*H;let best=null,bd=1e9;
  AG.forEach(a=>{const inA=Math.abs(lx-a.x)<=9&&ly>=a.y-22&&ly<=a.y+6,inD=lx>=a.desk.x&&lx<=a.desk.x+32&&ly>=a.desk.y-8&&ly<=a.desk.y+16;
@@ -217,7 +220,18 @@ speedB.addEventListener('click',()=>{spd=spd===1?2:spd===2?4:1;speedB.textConten
 function loop(t){let dt=Math.min(.05,(t-last)/1000);last=t;
  if(!paused){dt*=spd;now+=dt;AG.forEach(a=>upd(a,dt))}
  draw();requestAnimationFrame(loop)}
-select(AG[0]);renderFeed();setInterval(live,300);requestAnimationFrame(loop);
+/* modo en vivo: lee los eventos de n8n */
+function apply(a,ev,quiet){const when=new Date(ev.hora),txt=String(ev.texto||'');
+ if(ev.estado==='trabajando'){if(!quiet){a.bub=txt;a.status=txt;a.liveUntil=now+20}return}
+ if(quiet){const r={t:fmt(when),txt};a.log.unshift(r);if(a.log.length>8)a.log.length=8;a.done++;feed.unshift({a,r,ts:+when})}
+ else{result(a,txt,when);a.bub='Listo: '+txt;a.liveUntil=now+8}}
+async function poll(){try{const res=await fetch(N8N+'?desde='+lastId,{cache:'no-store'});if(!res.ok)throw new Error(res.status);const d=await res.json();
+  if(!live){live=true;feed.length=0;AG.forEach(a=>{a.log=[];a.done=0;a.bub=null;a.status='Esperando trabajo'})}
+  noteEl.textContent='En vivo: conectado a tu n8n.';noteEl.classList.add('on');
+  const quiet=lastId===0;(d.eventos||[]).forEach(ev=>{lastId=Math.max(lastId,Number(ev.id)||0);const a=AG.find(x=>x.id===String(ev.agente));if(a)apply(a,ev,quiet)});
+  renderFeed();renderDetail()}
+ catch(e){if(live){noteEl.textContent='Se cortó la conexión con n8n. Reintentando…';noteEl.classList.remove('on')}}}
+select(AG[0]);renderFeed();setInterval(liveUI,300);requestAnimationFrame(loop);poll();setInterval(poll,5000);
 }
 </script>
 </body></html>
