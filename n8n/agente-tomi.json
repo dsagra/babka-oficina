@@ -1,0 +1,338 @@
+{
+  "name": "Agente Tomi - distribuidores",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "f3f7df83-93d3-4ea7-ab6b-66a321f23777",
+      "name": "Probar",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 9 * * *"
+            }
+          ]
+        }
+      },
+      "id": "ff7d45d2-ee00-4b48-af36-c17241112e9a",
+      "name": "Todos los días a las 9",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { agente: 'tomi', estado: 'trabajando', texto: 'Buscando negocios en 6 barrios' } }];"
+      },
+      "id": "0023a330-2ca4-4b17-a847-c009035f2992",
+      "name": "Aviso inicio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/oficina-evento",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ agente: $json.agente, estado: $json.estado, texto: $json.texto }) }}",
+        "options": {}
+      },
+      "id": "19a75725-021d-43c7-9416-00a126b12b0b",
+      "name": "Avisar: trabajando",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Barrios donde busca Tomi. Agregá o sacá los que quieras.\nconst barrios = ['Núñez', 'Saavedra', 'Belgrano', 'Villa Urquiza', 'Coghlan', 'Palermo'];\n// Recuadro de la Ciudad de Buenos Aires, para no traer barrios con el mismo nombre en otro lado\nconst caba = '(-34.71,-58.54,-34.52,-58.33)';\nreturn barrios.map(barrio => ({\n  json: {\n    barrio,\n    query: `[out:json][timeout:90];area[\"name\"=\"${barrio}\"][\"admin_level\"=\"10\"]->.b;(nwr[\"amenity\"=\"cafe\"](area.b)${caba};nwr[\"shop\"~\"^(bakery|pastry|deli|health_food)$\"](area.b)${caba};);out center tags;`,\n  },\n}));"
+      },
+      "id": "51c1879b-f2d5-409d-8a20-43a2c359fec2",
+      "name": "Barrios",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        680,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://overpass-api.de/api/interpreter",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "data",
+              "value": "={{ $json.query }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "User-Agent",
+              "value": "babka-oficina/1.0 (n8n)"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 3000
+            }
+          },
+          "timeout": 120000
+        }
+      },
+      "id": "624f3bda-9a8c-455f-a3d9-cfd7dee6326c",
+      "name": "Buscar en OpenStreetMap",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        900,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Limpia los resultados y se queda solo con los negocios que todavía no vio\nconst s = $getWorkflowStaticData('global');\ns.vistos = s.vistos || {};\ns.prospectos = s.prospectos || [];\nconst barrios = $('Barrios').all();\nconst TIPO = { cafe: 'Café', bakery: 'Panadería', pastry: 'Pastelería', deli: 'Almacén gourmet', health_food: 'Dietética' };\nconst hoy = new Date().toISOString().slice(0, 10);\nconst out = [];\n$input.all().forEach((it, i) => {\n  const barrio = barrios[i] ? barrios[i].json.barrio : '';\n  for (const e of it.json.elements || []) {\n    const t = e.tags || {};\n    if (!t.name) continue;\n    const key = e.type + '/' + e.id;\n    if (s.vistos[key]) continue;\n    s.vistos[key] = hoy;\n    const p = {\n      nombre: t.name,\n      tipo: TIPO[t.amenity] || TIPO[t.shop] || '',\n      barrio,\n      direccion: [t['addr:street'], t['addr:housenumber']].filter(Boolean).join(' '),\n      web: t.website || t['contact:website'] || '',\n      telefono: t.phone || t['contact:phone'] || '',\n      instagram: t['contact:instagram'] || t.instagram || '',\n      mapa: 'https://www.openstreetmap.org/' + key,\n      encontrado: hoy,\n    };\n    s.prospectos.push(p);\n    out.push({ json: p });\n  }\n});\nif (s.prospectos.length > 2000) s.prospectos = s.prospectos.slice(-2000);\nreturn out.length ? out : [{ json: { vacio: true } }];"
+      },
+      "id": "3dbe6c3a-a6c5-4e92-aecb-9f25310a4169",
+      "name": "Solo nuevos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1120,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma los avisos para la oficina: hasta 8 prospectos y un resumen\nconst ps = $input.all().map(i => i.json).filter(p => p.nombre);\nif (!ps.length) return [{ json: { agente: 'tomi', estado: 'listo', texto: 'Sin prospectos nuevos hoy' } }];\nconst av = ps.slice(0, 8).map(p => ({ json: { agente: 'tomi', estado: 'listo', texto: `Nuevo prospecto: ${p.tipo || 'negocio'} ${p.nombre} en ${p.barrio}` } }));\nif (ps.length > 8) av.push({ json: { agente: 'tomi', estado: 'listo', texto: `${ps.length} prospectos nuevos en total` } });\nreturn av;"
+      },
+      "id": "6fc15a62-c005-4c18-bc2a-0935651a0a61",
+      "name": "Armar avisos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/oficina-evento",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ agente: $json.agente, estado: $json.estado, texto: $json.texto }) }}",
+        "options": {}
+      },
+      "id": "829f85df-518a-4ef4-85a9-7023b1ac37b0",
+      "name": "Avisar: prospectos",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "path": "tomi-prospectos",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "809f67da-5323-452a-b9e9-4332833f10fc",
+      "name": "Ver prospectos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        420
+      ],
+      "webhookId": "5c8b6f79-45be-4ed2-9c06-509de47df252"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma una página con la lista de prospectos guardados\nconst s = $getWorkflowStaticData('global');\nconst ps = (s.prospectos || []).slice().reverse();\nconst e = v => String(v || '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst link = (u, txt) => u ? `<a href=\"${e(u.startsWith('http') ? u : 'https://' + u)}\" target=\"_blank\">${e(txt || u)}</a>` : '';\nconst ig = v => v ? link(v.startsWith('http') ? v : 'https://instagram.com/' + v.replace(/^@/, ''), v) : '';\nconst filas = ps.map(p => `<tr><td>${e(p.encontrado)}</td><td><b>${e(p.nombre)}</b></td><td>${e(p.tipo)}</td><td>${e(p.barrio)}</td><td>${e(p.direccion)}</td><td>${e(p.telefono)}</td><td>${ig(p.instagram)}</td><td>${link(p.web, 'web')}</td><td>${link(p.mapa, 'mapa')}</td></tr>`).join('');\nconst html = `<!DOCTYPE html><html lang=\"es\"><head><meta charset=\"utf-8\"><meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"><title>Prospectos de Tomi</title>\n<style>body{font:15px/1.4 system-ui,sans-serif;margin:24px;color:#1b1a2e}h1{margin:0 0 4px}p{color:#666;margin:0 0 16px}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:8px;border-bottom:1px solid #ddd;vertical-align:top}th{background:#f4f2ea;position:sticky;top:0}a{color:#2b5fb4}</style></head>\n<body><h1>Prospectos de distribuidores</h1><p>${ps.length} negocios encontrados por Tomi. Datos de OpenStreetMap.</p>\n<table><thead><tr><th>Fecha</th><th>Nombre</th><th>Tipo</th><th>Barrio</th><th>Dirección</th><th>Teléfono</th><th>Instagram</th><th>Web</th><th>Mapa</th></tr></thead><tbody>${filas}</tbody></table></body></html>`;\nreturn [{ json: { html } }];"
+      },
+      "id": "17cb7524-1fd5-485a-a4be-6803e35a8b1d",
+      "name": "Armar tabla",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        420
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "={{ $json.html }}",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html; charset=utf-8"
+              }
+            ]
+          }
+        }
+      },
+      "id": "2ea57e4e-2436-4a9f-a109-6e64809c6484",
+      "name": "Mostrar tabla",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        460,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Probar": {
+      "main": [
+        [
+          {
+            "node": "Aviso inicio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Todos los días a las 9": {
+      "main": [
+        [
+          {
+            "node": "Aviso inicio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso inicio": {
+      "main": [
+        [
+          {
+            "node": "Avisar: trabajando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar: trabajando": {
+      "main": [
+        [
+          {
+            "node": "Barrios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Barrios": {
+      "main": [
+        [
+          {
+            "node": "Buscar en OpenStreetMap",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar en OpenStreetMap": {
+      "main": [
+        [
+          {
+            "node": "Solo nuevos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Solo nuevos": {
+      "main": [
+        [
+          {
+            "node": "Armar avisos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar avisos": {
+      "main": [
+        [
+          {
+            "node": "Avisar: prospectos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ver prospectos": {
+      "main": [
+        [
+          {
+            "node": "Armar tabla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar tabla": {
+      "main": [
+        [
+          {
+            "node": "Mostrar tabla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
