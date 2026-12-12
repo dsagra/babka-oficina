@@ -66,7 +66,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Barrios donde busca Tomi. Agregá o sacá los que quieras (el segundo valor acepta variantes con o sin tilde).\nconst barrios = [\n  ['Núñez', 'N[uú][ñn]ez'],\n  ['Saavedra', 'Saavedra'],\n  ['Belgrano', 'Belgrano'],\n  ['Villa Urquiza', 'Villa Urquiza'],\n  ['Coghlan', 'Coghlan'],\n  ['Palermo', 'Palermo'],\n];\n// Recuadro de la Ciudad de Buenos Aires, para no traer lugares con el mismo nombre en otro lado\nconst caba = '(-34.71,-58.54,-34.52,-58.33)';\nconst cafe = '[\"amenity\"=\"cafe\"]';\nconst shop = '[\"shop\"~\"^(bakery|pastry|deli|health_food)$\"]';\nreturn barrios.map(([barrio, rx]) => ({\n  json: {\n    barrio,\n    // Busca dentro del límite del barrio y, por las dudas, a 900 m del punto central del barrio\n    query: `[out:json][timeout:120];` +\n      `area[\"name\"~\"^${rx}$\",i][\"boundary\"=\"administrative\"]->.a;` +\n      `node[\"place\"~\"^(suburb|neighbourhood|quarter)$\"][\"name\"~\"^${rx}$\",i]${caba}->.c;` +\n      `(nwr${cafe}(area.a)${caba};nwr${shop}(area.a)${caba};nwr${cafe}(around.c:900);nwr${shop}(around.c:900););` +\n      `out center tags;`,\n  },\n}));"
+        "jsCode": "// Barrios donde busca Tomi, cada uno con un recuadro aproximado (sur, oeste, norte, este).\n// Para agregar uno, buscá sus coordenadas en openstreetmap.org y sumá una línea.\nconst barrios = [\n  ['Núñez',         '(-34.555,-58.475,-34.535,-58.445)'],\n  ['Saavedra',      '(-34.565,-58.500,-34.545,-58.475)'],\n  ['Coghlan',       '(-34.567,-58.485,-34.555,-58.468)'],\n  ['Villa Urquiza', '(-34.585,-58.500,-34.565,-58.475)'],\n  ['Belgrano',      '(-34.575,-58.470,-34.550,-58.430)'],\n  ['Palermo',       '(-34.595,-58.445,-34.560,-58.395)'],\n];\nreturn barrios.map(([barrio, caja]) => ({\n  json: {\n    barrio,\n    query: `[out:json][timeout:120];(nwr[\"amenity\"=\"cafe\"]${caja};nwr[\"shop\"~\"^(bakery|pastry|deli|health_food)$\"]${caja};);out center tags;`,\n  },\n}));"
       },
       "id": "51c1879b-f2d5-409d-8a20-43a2c359fec2",
       "name": "Barrios",
@@ -79,7 +79,7 @@
     },
     {
       "parameters": {
-        "url": "https://overpass.private.coffee/api/interpreter",
+        "url": "https://lz4.overpass-api.de/api/interpreter",
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -93,7 +93,7 @@
           "batching": {
             "batch": {
               "batchSize": 1,
-              "batchInterval": 5000
+              "batchInterval": 10000
             }
           },
           "timeout": 120000
