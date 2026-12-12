@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oficina virtual de agentes</title>
+<meta name="claude:search" content="Oficina virtual en pixel art donde agentes de IA trabajan en sus escritorios, caminan al archivo, a la pizarra o al café y muestran globos con lo que están haciendo. Tocás un personaje para ver su tarea, cómo se activa, sus herramientas y sus últimos resultados. Parecido a AI Town o a un juego de simulación de oficina.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#16152a;--panel:#211f3d;--line:#36335e;--ink:#f1eee6;--mut:#a9a4c9;--acc:#ffcf4a;--ok:#6fdc8c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Pixelify Sans",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+header{max-width:1240px;margin:0 auto;padding:20px 16px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
+header h1{font-size:clamp(32px,5vw,48px)}
+header p{margin:6px 0 0;color:var(--mut)}
+.ctl{display:flex;gap:8px}
+.ctl button{min-height:44px;padding:0 16px;background:var(--panel);border:2px solid var(--line);border-radius:6px;cursor:pointer;font-family:"Pixelify Sans",sans-serif;font-size:16px}
+.ctl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+</style>
+<header>
+  <div><h1>Oficina virtual</h1><p>Mirá a tus agentes trabajar. Tocá un personaje para ver qué hace.</p></div>
+  <div class="ctl"><button id="pause" aria-pressed="false">Pausar</button><button id="speed">Velocidad ×1</button></div>
+</header>
+
+<style>
+main{max-width:1240px;margin:0 auto;padding:0 16px 32px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
+@media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 360px}}
+.wrap{align-self:start}
+.stage{position:relative;border:4px solid #0c0b1a;border-radius:8px;overflow:hidden;background:#0c0b1a}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:pointer}
+.ov{position:absolute;inset:0;pointer-events:none}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fffdf5;color:#1b1a2e;font:600 12px/1.25 Inter,sans-serif;padding:4px 7px;border-radius:6px;border:2px solid #1b1a2e;white-space:nowrap;max-width:34%;overflow:hidden;text-overflow:ellipsis}
+.tag{position:absolute;transform:translate(-50%,0);font:500 12px "Pixelify Sans",sans-serif;color:#fff;background:rgba(12,11,26,.78);padding:1px 6px;border-radius:3px;white-space:nowrap}
+.tag.sel{background:var(--acc);color:#1b1a2e}
+.note{font-size:13px;color:var(--mut);margin:8px 2px 0}
+@media(max-width:600px){.bub{font-size:10px;padding:2px 4px;border-width:1px}.tag{font-size:10px;padding:0 4px}}
+.side{display:grid;gap:16px;align-content:start}
+.card{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:16px}
+.card h2{font-size:22px;margin-bottom:10px}
+.ag{display:flex;gap:10px;align-items:center;width:100%;min-height:52px;padding:8px 10px;margin:0 0 6px;background:transparent;border:2px solid transparent;border-radius:6px;text-align:left;cursor:pointer}
+.ag:hover{background:#2a2850}
+.ag[aria-pressed=true]{border-color:var(--acc);background:#2a2850}
+.ag i,.dh i{flex:none;width:14px;height:14px;border-radius:2px;box-shadow:0 0 0 2px #0c0b1a}
+.nm{flex:1;font-size:14px;line-height:1.3}
+.nm small{display:block;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag em{font:700 18px "Pixelify Sans",sans-serif;font-style:normal;color:var(--ok)}
+.dh{display:flex;gap:12px;align-items:center;margin-bottom:12px}.dh i{width:20px;height:20px}
+.dh p{margin:2px 0 0;color:var(--mut);font-size:14px}
+.grp{color:var(--acc)}
+dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:14px}
+dt{color:var(--mut)}dd{margin:0}
+dd.big{font:700 24px/1 "Pixelify Sans",sans-serif;color:var(--ok)}
+h3{font-size:18px;margin:16px 0 8px}
+ol{list-style:none;margin:0;padding:0;font-size:14px}
+ol li{padding:7px 0;border-top:1px solid var(--line)}
+time{color:var(--acc);font:500 13px "Pixelify Sans",sans-serif;margin-right:8px}
+#feed b{margin-right:6px}
+</style>
+<main>
+  <div class="wrap">
+    <div class="stage"><canvas id="cv" width="320" height="180" aria-label="Oficina en pixel art con cinco agentes trabajando"></canvas><div class="ov" id="ov"></div></div>
+    <p class="note">Datos de ejemplo: los agentes todavía no están conectados a n8n.</p>
+  </div>
+  <aside class="side">
+    <section class="card" id="detail"></section>
+    <section class="card"><h2>Equipo</h2><div id="list"></div></section>
+    <section class="card"><h2>Actividad</h2><ol id="feed"></ol></section>
+  </aside>
+</main>
+
+<script>
+{
+const W=320,H=180;
+const cv=document.getElementById('cv'),cx=cv.getContext('2d');
+const ov=document.getElementById('ov'),det=document.getElementById('detail'),listEl=document.getElementById('list'),feedEl=document.getElementById('feed');
+const pauseB=document.getElementById('pause'),speedB=document.getElementById('speed');
+let now=0,sel=null,paused=false,spd=1,last=performance.now();
+const feed=[];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const rnd=(a,b)=>a+Math.random()*(b-a);
+const fmt=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const R=(c,col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
+const shade=h=>{const n=parseInt(h.slice(1),16),f=v=>Math.round(v*.72);return 'rgb('+f(n>>16)+','+f(n>>8&255)+','+f(n&255)+')'};
+
+const ST={cafe:{x:292,y:104,label:'Café'},archivo:{x:30,y:98,label:'Archivo'},pizarra:{x:176,y:44,label:'Pizarra'}};
+const TRIP={cafe:'Pausa de café',archivo:'Guardando en la planilla',pizarra:'Anotando en la pizarra'};
+
+const AG=[
+{id:'mica',name:'Mica',role:'Pedidos Babka',grp:'Babka',shirt:'#e8705a',hair:'#3b2416',skin:'#f1c29a',desk:{x:40,y:60},
+ flow:'Lee los mensajes de Instagram y WhatsApp, responde sabores y precios y anota el pedido en la planilla.',
+ trig:'Llega un mensaje nuevo',tools:'n8n, Instagram, WhatsApp, Google Sheets',
+ work:['Leyendo un mensaje nuevo','Respondiendo sabores y precios','Confirmando día de entrega','Calculando el total'],
+ res:['Pedido: 2 babkas de chocolate para el sábado, Palermo','Pedido: 1 babka de pistacho, retira el viernes','Consulta respondida: envíos a Vicente López','Pedido: bandeja de 12 porciones para un cumpleaños','Consulta respondida: precios por mayor'],
+ trips:['archivo','archivo','cafe']},
+{id:'tomi',name:'Tomi',role:'Buscador de distribuidores',grp:'Babka',shirt:'#4f8fd9',hair:'#d9a441',skin:'#e0a77e',desk:{x:120,y:60},
+ flow:'Busca cafés y almacenes de la zona, los guarda en una planilla y redacta un primer mensaje para cada uno.',
+ trig:'Todos los días a las 9',tools:'n8n, Google Maps, Google Sheets, IA',
+ work:['Buscando cafés en Palermo','Revisando reseñas','Buscando el Instagram del local','Redactando primer mensaje'],
+ res:['Nuevo prospecto: café de especialidad en Colegiales','Nuevo prospecto: almacén gourmet en Belgrano','Mensaje listo para revisar: panadería en Villa Crespo','Descartado: ya vende babka','Nuevo prospecto: café en Núñez con mesas afuera'],
+ trips:['archivo','pizarra']},
+{id:'juli',name:'Juli',role:'Contenido Instagram',grp:'Babka',shirt:'#c06bd6',hair:'#191428',skin:'#f6d3b3',desk:{x:200,y:60},
+ flow:'Propone ideas de posts, escribe el texto y los deja programados en Buffer.',
+ trig:'Lunes y jueves',tools:'n8n, IA, Buffer',
+ work:['Pensando ideas de posts','Escribiendo el texto','Eligiendo hashtags','Programando en Buffer'],
+ res:['Post programado: "Viernes de babka", jueves 18 h','Idea guardada: detrás de escena del horneado','Post programado: sabores de la semana','Story programada: últimos pedidos para el finde'],
+ trips:['pizarra','cafe']},
+{id:'nico',name:'Nico',role:'Respuestas Zonaprop',grp:'Inmobiliaria',shirt:'#3fb58f',hair:'#5a3a22',skin:'#c98d63',desk:{x:56,y:120},
+ flow:'Cuando llega un WhatsApp con link de Zonaprop, busca la propiedad en la base y responde con los datos.',
+ trig:'WhatsApp con link de Zonaprop',tools:'n8n, WhatsApp API, base de propiedades, IA',
+ work:['Leyendo link de Zonaprop','Buscando la propiedad en la base','Armando la respuesta','Preguntando si quiere visitar'],
+ res:['Respondido: 3 amb. en Belgrano, pidió visita','Respondido: depto 2 amb. en Núñez','Sin dato de expensas: avisé al asesor','Respondido: casa en Olivos, consulta por crédito','Visita pedida: oficina en Vicente López'],
+ trips:['archivo','cafe']},
+{id:'sofi',name:'Sofi',role:'Captación de propietarios',grp:'Inmobiliaria',shirt:'#f0a63a',hair:'#8a2f22',skin:'#f3c7a5',desk:{x:196,y:120},
+ flow:'Busca dueños que venden directo y prepara un primer contacto para que el asesor lo revise.',
+ trig:'Todos los días a las 10',tools:'n8n, portales, Google Sheets, IA',
+ work:['Revisando avisos de dueño directo','Filtrando por zona norte','Armando la ficha','Redactando primer contacto'],
+ res:['Dueño directo: PH 4 amb. en Saavedra','Dueño directo: depto 3 amb. en Martínez','Ficha lista: casa en Florida','Descartado: ya está con otra inmobiliaria'],
+ trips:['pizarra','cafe']}
+];
+
+/* fondo fijo */
+const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');
+for(let ty=32;ty<H;ty+=16)for(let tx=0;tx<W;tx+=16){R(b,((tx+ty)/16)%2?'#c48c58':'#b98250',tx,ty,16,16);R(b,'#a8743f',tx,ty,16,1);R(b,'#ad7845',tx+8,ty+8,8,1)}
+R(b,'#3b3760',0,0,W,32);for(let x=0;x<W;x+=8)R(b,'#36325a',x,0,1,29);R(b,'#29264a',0,29,W,3);
+for(const wx of [24,236]){R(b,'#29264a',wx,4,48,22);R(b,'#1c2550',wx+2,6,44,18);R(b,'#f4f1d0',wx+36,8,3,3);
+ [6,10,4,12,8,5,11,7].forEach((h,i)=>{const x=(wx+2+i*5.5)|0;R(b,'#2c3870',x,24-h,5,h);for(let k=0;k<h-2;k+=3)if((i+k)%2===0)R(b,'#ffd56a',x+1+(k%2)*2,24-h+1+k,1,1)});
+ R(b,'#29264a',wx+23,6,2,18)}
+R(b,'#9aa0b8',148,4,56,24);R(b,'#eef1f5',150,6,52,20);R(b,'#e8705a',153,9,20,1);R(b,'#4f8fd9',153,12,26,1);R(b,'#3fb58f',153,15,22,1);R(b,'#1b1a2e',153,19,14,1);
+[[186,8],[190,5],[194,10],[198,3]].forEach(([x,h])=>R(b,'#c06bd6',x,24-h,3,h));R(b,'#7b8098',152,26,48,2);
+R(b,'#6e4527',4,58,20,40);R(b,'#4a2e1a',6,60,16,36);
+const bc=['#e8705a','#4f8fd9','#ffcf4a','#3fb58f'];
+[60,72,84].forEach((y0,row)=>{for(let i=0;i<4;i++)R(b,bc[(i+row)%4],7+i*4,y0+1,3,10);R(b,'#8a5a35',6,y0+11,16,1)});
+R(b,'#6e4527',280,84,24,14);R(b,'#8a5a35',280,84,24,3);R(b,'#4a4a5a',284,70,14,15);R(b,'#6c6c80',284,70,14,3);R(b,'#ff5a4a',294,75,2,2);R(b,'#f2efe6',288,80,4,4);
+const plant=(x,y)=>{R(b,'#b0603a',x,y,10,8);R(b,'#8f4c2c',x,y,10,2);R(b,'#3f8f4f',x+1,y-8,3,8);R(b,'#4fae5f',x+4,y-11,3,11);R(b,'#3f8f4f',x+7,y-7,3,7);R(b,'#6fcb7c',x+5,y-12,1,2)};
+plant(304,46);plant(6,160);plant(300,160);
+
+/* agentes */
+AG.forEach((a,i)=>{a.seat={x:a.desk.x+20,y:a.desk.y+4};a.x=a.seat.x;a.y=a.seat.y;a.path=[];a.state='work';a.t=rnd(1,4)+i*.6;a.bub=pick(a.work);a.status='Trabajando';a.face='down';a.f=0;a.flash=0;a.log=[];a.done=0;
+ a.tagEl=document.createElement('div');a.tagEl.className='tag';a.tagEl.textContent=a.name;
+ a.bubEl=document.createElement('div');a.bubEl.className='bub';ov.append(a.tagEl,a.bubEl);
+ for(let k=3;k>=1;k--){const d=new Date(Date.now()-(k*9+i*2)*60000),r={t:fmt(d),txt:pick(a.res)};a.log.unshift(r);a.done++;feed.push({a,r,ts:+d})}});
+feed.sort((p,q)=>q.ts-p.ts);
+
+const LANES=[100,176,260];
+const cy=y=>y<=80?44:96;
+function go(a,t){const p=[],ca=cy(a.y),ct=cy(t.y);p.push({x:a.x,y:ca});
+ if(ca!==ct){const l=LANES.reduce((m,v)=>Math.abs(v-a.x)+Math.abs(v-t.x)<Math.abs(m-a.x)+Math.abs(m-t.x)?v:m);p.push({x:l,y:ca},{x:l,y:ct})}
+ p.push({x:t.x,y:ct},{x:t.x,y:t.y});a.path=p}
+function result(a){const r={t:fmt(new Date()),txt:pick(a.res)};a.log.unshift(r);if(a.log.length>8)a.log.length=8;a.done++;a.flash=1.4;
+ feed.unshift({a,r,ts:Date.now()});if(feed.length>30)feed.length=30;renderFeed();if(a===sel)renderDetail()}
+function next(a){
+ if(a.state==='work'){result(a);
+  if(Math.random()<.45){const s=pick(a.trips);a.dest=s;go(a,ST[s]);a.state='walk';a.bub=TRIP[s];a.status='Yendo: '+ST[s].label.toLowerCase()}
+  else{a.t=rnd(3,6);a.bub=pick(a.work)}}
+ else if(a.state==='station'){go(a,a.seat);a.state='back';a.bub=null;a.status='Volviendo al escritorio'}}
+function arrive(a){
+ if(a.state==='walk'){a.state='station';a.t=rnd(2,3.5);a.face='up';a.status=TRIP[a.dest]}
+ else if(a.state==='back'){a.state='work';a.face='down';a.t=rnd(3,6);a.bub=pick(a.work)}}
+function upd(a,dt){
+ if(a.flash>0)a.flash-=dt;
+ if(a.path.length){const p=a.path[0],dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy),s=34*dt;a.f+=dt;
+  if(d<=s){a.x=p.x;a.y=p.y;a.path.shift();if(!a.path.length)arrive(a)}
+  else{a.x+=dx/d*s;a.y+=dy/d*s;a.face=Math.abs(dy)>Math.abs(dx)?(dy<0?'up':'down'):(dx<0?'left':'right')}
+  return}
+ a.t-=dt;if(a.t<=0)next(a)}
+const stText=a=>a.state==='work'?a.bub:a.status;
+
+/* dibujo */
+function chair(a){const {x,y}=a.seat;R(cx,'#33304f',x-6,y-16,12,10);R(cx,'#2a2742',x-6,y-7,12,3)}
+function desk(a){const {x,y}=a.desk;R(cx,'#6e4527',x,y+6,32,8);R(cx,'#9c6a40',x,y,32,6);R(cx,'#b07a4a',x,y,32,1);R(cx,'#4a2e1a',x+1,y+14,2,3);R(cx,'#4a2e1a',x+29,y+14,2,3);
+ R(cx,'#2a2a3a',x+2,y-8,13,9);R(cx,'#3a3a50',x+3,y-7,11,7);R(cx,'#2a2a3a',x+7,y+1,3,2);
+ if(a.state==='work'&&!a.path.length)R(cx,Math.floor(now*3)%2?a.shirt:'#8be9ff',x+8,y-4,2,2);
+ R(cx,'#f7f4ea',x+17,y+2,6,3);R(cx,'#f2efe6',x+25,y+1,3,3);R(cx,a.shirt,x+25,y+2,3,1)}
+function agent(a){const x=Math.round(a.x),y=Math.round(a.y),walk=a.path.length>0,ph=walk?Math.floor(a.f*8)%2:0,back=a.face==='up',dk=shade(a.shirt);
+ R(cx,'rgba(0,0,0,.25)',x-4,y-1,8,2);
+ R(cx,'#2d2b45',x-3,y-5-ph,2,5);R(cx,'#2d2b45',x+1,y-5-(walk?1-ph:0),2,5);
+ R(cx,a.shirt,x-4,y-11,8,6);
+ const typ=a.state==='work'&&!walk?Math.floor(now*10)%2:0;
+ R(cx,dk,x-5,y-10+typ,1,4);R(cx,dk,x+4,y-10+(a.state==='work'&&!walk?1-typ:0),1,4);
+ R(cx,a.skin,x-3,y-17,6,6);
+ if(back)R(cx,a.hair,x-3,y-18,6,6);
+ else{R(cx,a.hair,x-3,y-18,6,3);R(cx,a.hair,x-3,y-15,1,2);R(cx,a.hair,x+2,y-15,1,2);
+  if(a.face==='left')R(cx,'#1b1a2e',x-2,y-14,1,1);else if(a.face==='right')R(cx,'#1b1a2e',x+1,y-14,1,1);else{R(cx,'#1b1a2e',x-2,y-14,1,1);R(cx,'#1b1a2e',x+1,y-14,1,1)}}
+ if(a.flash>0){const k=Math.floor(now*8)%2;R(cx,'#6fdc8c',x-7,y-19-k,2,2);R(cx,'#6fdc8c',x+5,y-21+k,2,2);R(cx,'#b9ffcb',x-1,y-23,1,2)}}
+function draw(){cx.drawImage(bg,0,0);
+ const ents=[];AG.forEach(a=>ents.push({k:a.seat.y-.5,f:()=>chair(a)},{k:a.desk.y+14,f:()=>desk(a)},{k:a.y,f:()=>agent(a)}));
+ ents.sort((p,q)=>p.k-q.k).forEach(e=>e.f());
+ AG.forEach(a=>{a.tagEl.style.left=a.x/W*100+'%';a.tagEl.style.top=(a.y+3)/H*100+'%';a.tagEl.classList.toggle('sel',a===sel);
+  if(a.bub){a.bubEl.style.display='';if(a.bubEl.textContent!==a.bub)a.bubEl.textContent=a.bub;a.bubEl.style.left=a.x/W*100+'%';a.bubEl.style.top=(a.y-20)/H*100+'%'}
+  else a.bubEl.style.display='none'})}
+
+/* panel */
+listEl.innerHTML=AG.map(a=>`<button class="ag" data-id="${a.id}" aria-pressed="false"><i style="background:${a.shirt}"></i><span class="nm"><b>${a.name}</b> · ${a.role}<small id="s-${a.id}"></small></span><em id="c-${a.id}"></em></button>`).join('');
+listEl.addEventListener('click',e=>{const bt=e.target.closest('.ag');if(bt)select(AG.find(a=>a.id===bt.dataset.id))});
+function select(a){sel=a;listEl.querySelectorAll('.ag').forEach(bt=>bt.setAttribute('aria-pressed',bt.dataset.id===a.id));renderDetail()}
+function renderDetail(){const a=sel;
+ det.innerHTML=`<div class="dh"><i style="background:${a.shirt}"></i><div><h2>${a.name}</h2><p>${a.role} · <span class="grp">${a.grp}</span></p></div></div>
+ <dl><dt>Qué hace</dt><dd>${a.flow}</dd><dt>Se activa</dt><dd>${a.trig}</dd><dt>Herramientas</dt><dd>${a.tools}</dd><dt>Ahora</dt><dd id="dnow"></dd><dt>Hoy</dt><dd class="big" id="dcount"></dd></dl>
+ <h3>Últimos resultados</h3><ol>${a.log.map(r=>`<li><time>${esc(r.t)}</time>${esc(r.txt)}</li>`).join('')}</ol>`;live()}
+function renderFeed(){feedEl.innerHTML=feed.slice(0,12).map(f=>`<li><time>${esc(f.r.t)}</time><b style="color:${f.a.shirt}">${f.a.name}</b>${esc(f.r.txt)}</li>`).join('')}
+function live(){AG.forEach(a=>{document.getElementById('s-'+a.id).textContent=stText(a);document.getElementById('c-'+a.id).textContent=a.done});
+ const n=document.getElementById('dnow'),c=document.getElementById('dcount');if(n&&sel){n.textContent=stText(sel);c.textContent=sel.done+' resultados'}}
+
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),lx=(e.clientX-r.left)/r.width*W,ly=(e.clientY-r.top)/r.height*H;let best=null,bd=1e9;
+ AG.forEach(a=>{const inA=Math.abs(lx-a.x)<=9&&ly>=a.y-22&&ly<=a.y+6,inD=lx>=a.desk.x&&lx<=a.desk.x+32&&ly>=a.desk.y-8&&ly<=a.desk.y+16;
+  if(inA||inD){const d=Math.hypot(lx-a.x,ly-a.y+8);if(d<bd){bd=d;best=a}}});
+ if(best){select(best);if(innerWidth<980)det.scrollIntoView({block:'nearest'})}});
+pauseB.addEventListener('click',()=>{paused=!paused;pauseB.textContent=paused?'Seguir':'Pausar';pauseB.setAttribute('aria-pressed',paused)});
+speedB.addEventListener('click',()=>{spd=spd===1?2:spd===2?4:1;speedB.textContent='Velocidad ×'+spd});
+
+function loop(t){let dt=Math.min(.05,(t-last)/1000);last=t;
+ if(!paused){dt*=spd;now+=dt;AG.forEach(a=>upd(a,dt))}
+ draw();requestAnimationFrame(loop)}
+select(AG[0]);renderFeed();setInterval(live,300);requestAnimationFrame(loop);
+}
+</script>
+</body></html>
