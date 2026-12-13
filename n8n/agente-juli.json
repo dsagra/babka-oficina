@@ -1,0 +1,468 @@
+{
+  "name": "Agente Juli - Instagram",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "8b676670-33ad-4cf0-bfcb-1c0172e60147",
+      "name": "Probar",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * 1"
+            }
+          ]
+        }
+      },
+      "id": "706ae5b0-e944-4feb-ad39-b26d4b87c9cf",
+      "name": "Lunes a las 10",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { agente: 'juli', estado: 'trabajando', texto: 'Escribiendo los posts de la semana' } }];"
+      },
+      "id": "58fb5f8f-615b-4a3f-a16a-526fb032ddf0",
+      "name": "Aviso inicio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/oficina-evento",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ agente: $json.agente, estado: $json.estado, texto: $json.texto }) }}",
+        "options": {}
+      },
+      "id": "e7095c80-79e4-444c-a1e4-5d14d202ca1b",
+      "name": "Avisar: trabajando",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ⚙️ CONFIGURACIÓN DE JULI\nconst MODELO = 'gemini-3.6-flash';        // modelo gratuito de Gemini (si Google lo cambia, poné el nuevo nombre acá)\nconst CANTIDAD = 3;                        // cuántos borradores arma por semana\nconst ORGANIZACION = '6b0ace175965a4d22dda5137'; // tu organización de Buffer\nconst CANAL = '6b0ad2398541f09ecbd2f595';        // Instagram @babkatienda en Buffer\n\n// 📸 FOTOS: pegá acá el link directo a una foto de cada producto (clic derecho en la foto > \"Copiar dirección de imagen\").\n// Si un producto no tiene foto, el borrador queda solo con texto y la agregás vos en Buffer.\nconst FOTOS = {\n  'Lajmayin': '',\n  'Knishes de papa': '',\n  'Bohíos de verdura': '',\n  'Sambusek de queso': '',\n  'Varenikes de papa y cebolla': '',\n  'Pletzalej de pastrón y pepino': '',\n  'Jala': '',\n  'Pastitas': '',\n  'Frasco de berenjenas en escabeche': '',\n  'Combo Shabat': '',\n  'Bandeja para reuniones': '',\n};\n\n// 📣 NOVEDADES: lo que quieras que Juli tenga en cuenta esta semana (fechas, promos, productos nuevos). Editalo cuando cambie.\nconst NOVEDADES = 'Para las fiestas hay entregas el miércoles 23/12 y el miércoles 30/12: conviene pedir con tiempo. Los kipes llegan próximamente.';\n\nconst PRODUCTOS = `\n- Lajmayin: masa fina cubierta con carne especiada, para comer caliente. Viene cocido, se calienta en el horno. Por docena.\n- Knishes de papa: masa rellena de puré de papa, el clásico de la cocina ashkenazí. Por docena.\n- Bohíos de verdura: bollitos de masa rellenos de verduras salteadas. Por docena.\n- Sambusek de queso: masa rellena de queso, para comer calientes. Por docena. Es nuevo.\n- Varenikes de papa y cebolla: empanaditas rellenas de papa y cebolla dorada, se hierven en casa. Por docena.\n- Pletzalej de pastrón y pepino: pan plano con cebolla y amapola, relleno de pastrón y pepino. Por docena.\n- Jala: pan trenzado de miga tierna, para el viernes o cuando quieras. Por unidad.\n- Pastitas: potes de 250 g de berenjenas en escabeche, baba ganoush, hummus, pasta de huevo, pepinos en vinagre y pasta de aceitunas.\n- Frasco de berenjenas en escabeche: 660 cc, listas para abrir y servir.\n- Combo Shabat: una docena de cada especialidad, jalot y pastitas, para resolver Shabat.\n- Bandeja para reuniones: seis docenas surtidas para cumpleaños, oficinas o encuentros.\nDatos generales: todo se hace a mano con las recetas de la bobe Nora. Casi todo se puede freezar (menos berenjenas y pastitas). Desde 6 docenas hay 10% OFF (no aplica a combos). Envíos en CABA y GBA y retiro sin costo en Núñez. Se pide en babka.com.ar y se confirma por WhatsApp.`;\n\nconst hoy = new Date().toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });\nconst prompt = `Sos el community manager de Babka, un emprendimiento de comida casera de Buenos Aires hecha con las recetas de la bobe Nora (cocina judía y de Medio Oriente). Su Instagram es @babkatienda.\nHoy es ${hoy}. Escribí ${CANTIDAD} posts distintos para Instagram para esta semana.\n\nProductos e información (usá SOLO estos datos, no inventes precios, promos, fechas ni ingredientes):\n${PRODUCTOS}\n\nNovedades de esta semana: ${NOVEDADES}\n\nReglas:\n- Castellano rioplatense (vos), tono cálido y casero, con algo de humor y nostalgia familiar.\n- Variá los temas: destacar un producto, la historia de las recetas de la bobe Nora, cómo prepararlo o servirlo, una ocasión (Shabat, reuniones, fiestas).\n- Cada post: entre 300 y 900 caracteres, 2 o 3 emojis como máximo, cierre con una invitación a pedir en babka.com.ar (link en la bio), y al final entre 5 y 8 hashtags en castellano relevantes.\n- No pongas precios.\n\nRespondé SOLO con un JSON: un array de ${CANTIDAD} objetos con estas claves:\n\"producto\": el nombre exacto del producto principal, tal cual aparece en esta lista: ${Object.keys(FOTOS).join(', ')};\n\"texto\": el texto completo del post con los hashtags;\n\"alt\": una descripción corta de la foto ideal para ese post (para personas con discapacidad visual).`;\n\nreturn [{ json: { MODELO, CANTIDAD, ORGANIZACION, CANAL, FOTOS, prompt } }];"
+      },
+      "id": "b7c747d9-c1a6-482b-b3af-11813c039380",
+      "name": "Configuración",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ `https://generativelanguage.googleapis.com/v1beta/models/${$json.MODELO}:generateContent` }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: $json.prompt }] }], generationConfig: { responseMimeType: 'application/json', temperature: 0.9 } }) }}",
+        "options": {}
+      },
+      "id": "dbe47b4d-660d-43d7-812d-631a60c20fc4",
+      "name": "Gemini: escribir posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "onError": "stopWorkflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Lee lo que escribió Gemini y arma un item por post\nconst cfg = $('Configuración').first().json;\nconst r = $input.first().json;\nif (r.error) throw new Error('Gemini respondió con error: ' + JSON.stringify(r.error).slice(0, 300));\nconst txt = (((r.candidates || [])[0] || {}).content || {}).parts?.map(p => p.text || '').join('') || '';\nlet posts;\ntry { posts = JSON.parse(txt.replace(/^```(json)?|```$/g, '').trim()); } catch (e) { throw new Error('No pude leer la respuesta de Gemini: ' + txt.slice(0, 300)); }\nreturn posts.slice(0, cfg.CANTIDAD).map(p => ({\n  json: { producto: p.producto || '', texto: p.texto || '', alt: (p.alt || 'Comida casera de Babka').slice(0, 200), foto: cfg.FOTOS[p.producto] || '', ORGANIZACION: cfg.ORGANIZACION },\n}));"
+      },
+      "id": "30327e11-4e47-47a3-9e31-cdb1e445e2be",
+      "name": "Leer posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://uploads.buffer.com/uploads/url",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ url: $json.foto, metadata: { name: 'babka.jpg', organizationId: $json.ORGANIZACION } }) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Prefer",
+              "value": "wait=30"
+            }
+          ]
+        }
+      },
+      "id": "54c943e0-58f8-4841-b556-f529420b921f",
+      "name": "Subir foto a Buffer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma el pedido para Buffer: borrador de Instagram, con foto si se pudo subir\nconst cfg = $('Configuración').first().json;\nconst posts = $('Leer posts').all();\nconst g = s => JSON.stringify(String(s)); // texto seguro para GraphQL\nreturn $input.all().map((it, i) => {\n  const p = posts[i].json;\n  const a = it.json;\n  const fotoOk = p.foto && a && a.id && !a.error && (!a.status || a.status === 'ready');\n  const assets = fotoOk ? `assets: [{ image: { id: ${g(a.id)}, metadata: { altText: ${g(p.alt)} } } }]` : '';\n  const query = `mutation { createPost(input: { channelId: ${g(cfg.CANAL)}, text: ${g(p.texto)}, schedulingType: automatic, mode: addToQueue, saveToDraft: true, ${assets} metadata: { instagram: { type: post, shouldShareToFeed: true } } }) { ... on PostActionSuccess { post { id } } ... on MutationError { message } } }`;\n  return { json: { query, producto: p.producto, conFoto: !!fotoOk } };\n});"
+      },
+      "id": "02255c76-fc3f-45e2-9385-ed22c33b984e",
+      "name": "Armar borradores",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.buffer.com",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $json.query }) }}",
+        "options": {}
+      },
+      "id": "99ef848c-3641-4d1d-8585-b06321813759",
+      "name": "Crear borrador en Buffer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Avisos para la oficina\nconst pedidos = $('Armar borradores').all();\nconst av = [];\nlet ok = 0;\n$input.all().forEach((it, i) => {\n  const p = pedidos[i] ? pedidos[i].json : {};\n  const res = it.json.data && it.json.data.createPost;\n  if (res && res.post) { ok++; av.push({ json: { agente: 'juli', estado: 'listo', texto: `Borrador listo: ${p.producto}${p.conFoto ? ' (con foto)' : ' (falta foto)'}` } }); }\n  else av.push({ json: { agente: 'juli', estado: 'listo', texto: 'No pude crear un borrador: ' + JSON.stringify((res && res.message) || it.json.errors || it.json.error || '').slice(0, 120) } });\n});\nav.push({ json: { agente: 'juli', estado: 'listo', texto: `${ok} borradores esperando tu revisión en Buffer` } });\nreturn av;"
+      },
+      "id": "8005fe83-72bb-4310-9b8a-a65f9abd9dd0",
+      "name": "Armar avisos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/oficina-evento",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ agente: $json.agente, estado: $json.estado, texto: $json.texto }) }}",
+        "options": {}
+      },
+      "id": "9ae57a7a-41a1-4938-9296-596750020e9b",
+      "name": "Avisar: borradores",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        0
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma la consulta de métricas de los últimos 7 días\nconst cfg = $('Configuración').first().json;\nconst fin = new Date(), ini = new Date(Date.now() - 7 * 864e5);\nconst query = `query { aggregatedPostMetrics(input: { organizationId: ${JSON.stringify(cfg.ORGANIZACION)}, channelIds: [${JSON.stringify(cfg.CANAL)}], startDateTime: ${JSON.stringify(ini.toISOString())}, endDateTime: ${JSON.stringify(fin.toISOString())} }) { metrics { type value unit } metricsUpdatedAt } }`;\nreturn [{ json: { query, desde: ini.toLocaleDateString('es-AR'), hasta: fin.toLocaleDateString('es-AR') } }];"
+      },
+      "id": "e4ee6b68-7bb9-463c-88b4-b6dd5e883ade",
+      "name": "Rango de la semana",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.buffer.com",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ query: $json.query }) }}",
+        "options": {}
+      },
+      "id": "848581b3-c7ce-45e8-a91e-9e611c243918",
+      "name": "Buffer: métricas",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        260
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Arma el reporte semanal\nconst r = $('Rango de la semana').first().json;\nconst d = $input.first().json;\nconst NOMBRES = { postCount: 'Posts publicados', reactions: 'Me gusta / reacciones', comments: 'Comentarios', impressions: 'Impresiones', reach: 'Alcance', shares: 'Compartidos', saves: 'Guardados', clicks: 'Clics', engagementRate: 'Tasa de interacción', views: 'Vistas' };\nconst m = (d.data && d.data.aggregatedPostMetrics && d.data.aggregatedPostMetrics.metrics) || [];\nconst lineas = m.map(x => `${NOMBRES[x.type] || x.type}: ${x.value}${x.unit === 'percentage' ? '%' : ''}`);\nconst cuerpo = lineas.length ? lineas.join('\\n') : 'No pude leer las métricas: ' + JSON.stringify(d.errors || d.error || d).slice(0, 200);\nconst corto = m.filter(x => ['postCount', 'reactions', 'comments'].includes(x.type)).map(x => `${NOMBRES[x.type]}: ${x.value}`).join(' · ');\nreturn [{ json: {\n  agente: 'juli', estado: 'listo', texto: 'Reporte semanal: ' + (corto || 'sin datos'),\n  asunto: `Reporte de Instagram de Babka (${r.desde} al ${r.hasta})`,\n  cuerpo: `Hola! Este es el resumen de @babkatienda del ${r.desde} al ${r.hasta}:\\n\\n${cuerpo}\\n\\nAdemás, te dejé borradores nuevos para revisar en Buffer.\\n\\nJuli`,\n} }];"
+      },
+      "id": "79417056-a3ba-42d8-9f3c-8992f3b05769",
+      "name": "Armar reporte",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/oficina-evento",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ agente: $json.agente, estado: $json.estado, texto: $json.texto }) }}",
+        "options": {}
+      },
+      "id": "af4cf67a-683f-4e91-8e60-6febfc691d19",
+      "name": "Avisar: reporte",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        200
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fromEmail": "Juli de Babka <babkatienda@gmail.com>",
+        "toEmail": "babkatienda@gmail.com",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "text",
+        "text": "={{ $json.cuerpo }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "b5468ef5-196c-47d3-91e6-407e0e64649a",
+      "name": "Mandarme el reporte",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1540,
+        340
+      ],
+      "onError": "continueRegularOutput",
+      "webhookId": "e1e0fe3e-0de6-45d0-8001-9331091c1bee"
+    }
+  ],
+  "connections": {
+    "Probar": {
+      "main": [
+        [
+          {
+            "node": "Aviso inicio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Lunes a las 10": {
+      "main": [
+        [
+          {
+            "node": "Aviso inicio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso inicio": {
+      "main": [
+        [
+          {
+            "node": "Avisar: trabajando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar: trabajando": {
+      "main": [
+        [
+          {
+            "node": "Configuración",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configuración": {
+      "main": [
+        [
+          {
+            "node": "Gemini: escribir posts",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Rango de la semana",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Gemini: escribir posts": {
+      "main": [
+        [
+          {
+            "node": "Leer posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer posts": {
+      "main": [
+        [
+          {
+            "node": "Subir foto a Buffer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Subir foto a Buffer": {
+      "main": [
+        [
+          {
+            "node": "Armar borradores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar borradores": {
+      "main": [
+        [
+          {
+            "node": "Crear borrador en Buffer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear borrador en Buffer": {
+      "main": [
+        [
+          {
+            "node": "Armar avisos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar avisos": {
+      "main": [
+        [
+          {
+            "node": "Avisar: borradores",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Rango de la semana": {
+      "main": [
+        [
+          {
+            "node": "Buffer: métricas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buffer: métricas": {
+      "main": [
+        [
+          {
+            "node": "Armar reporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar reporte": {
+      "main": [
+        [
+          {
+            "node": "Avisar: reporte",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Mandarme el reporte",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
