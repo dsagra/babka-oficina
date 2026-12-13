@@ -64,7 +64,7 @@ time{color:var(--acc);font:500 13px "Pixelify Sans",sans-serif;margin-right:8px}
 </style>
 <main>
   <div class="wrap">
-    <div class="stage"><canvas id="cv" width="320" height="180" aria-label="Oficina en pixel art con cinco agentes trabajando"></canvas><div class="ov" id="ov"></div></div>
+    <div class="stage"><canvas id="cv" width="320" height="180" aria-label="Oficina en pixel art con seis agentes trabajando"></canvas><div class="ov" id="ov"></div></div>
     <p class="note" id="note">Datos de ejemplo: los agentes todavía no están conectados a n8n.</p>
   </div>
   <aside class="side">
@@ -112,6 +112,12 @@ const AG=[
  work:['Pensando ideas de posts','Escribiendo el texto','Eligiendo hashtags','Programando en Buffer'],
  res:['Post programado: "Viernes de babka", jueves 18 h','Idea guardada: detrás de escena del horneado','Post programado: sabores de la semana','Story programada: últimos pedidos para el finde'],
  trips:['pizarra','cafe']},
+{id:'lola',name:'Lola',role:'Emails a locales',grp:'Babka',shirt:'#e0567a',hair:'#c98a3a',skin:'#f0c4a0',desk:{x:126,y:120},
+ flow:'Toma prospectos con email que todavía no fueron contactados y les manda un email ofreciendo vender los productos de Babka. Máximo 20 por día.',
+ trig:'Días hábiles a las 11',tools:'n8n, tabla de prospectos, Gmail',
+ work:['Eligiendo prospectos del día','Personalizando el email','Revisando el texto','Enviando emails'],
+ res:['Email enviado a café en Belgrano','Email enviado a dietética en Núñez','Email enviado a panadería en Palermo','20 emails enviados'],
+ trips:['archivo','cafe']},
 {id:'nico',name:'Nico',role:'Respuestas Zonaprop',grp:'Inmobiliaria',shirt:'#3fb58f',hair:'#5a3a22',skin:'#c98d63',desk:{x:56,y:120},
  flow:'Cuando llega un WhatsApp con link de Zonaprop, busca la propiedad en la base y responde con los datos.',
  trig:'WhatsApp con link de Zonaprop',tools:'n8n, WhatsApp API, base de propiedades, IA',

@@ -1,0 +1,330 @@
+{
+  "name": "Agente Lola - emails a locales",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "9beecc85-95bf-4c5c-944e-0ab854f08fea",
+      "name": "Probar",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 11 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "3e3b87e4-6d3e-4bf3-ad4a-706858b54f78",
+      "name": "Días hábiles a las 11",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return [{ json: { agente: 'lola', estado: 'trabajando', texto: 'Preparando los emails del día' } }];"
+      },
+      "id": "c95c7de1-b25c-45bf-884e-3664704ed786",
+      "name": "Aviso inicio",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/oficina-evento",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ agente: $json.agente, estado: $json.estado, texto: $json.texto }) }}",
+        "options": {}
+      },
+      "id": "0920db68-bab8-4e15-a6a8-67cabdbdbf2b",
+      "name": "Avisar: trabajando",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        460,
+        100
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "prospectos"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "condition": "isNotEmpty"
+            },
+            {
+              "keyName": "contactado",
+              "condition": "isEmpty"
+            }
+          ]
+        },
+        "returnAll": false,
+        "limit": 20
+      },
+      "id": "bd570db2-07ac-4c98-bf87-42dd5694c146",
+      "name": "20 prospectos sin contactar",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        100
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// ⚙️ CONFIGURACIÓN\n// Mientras PRUEBA sea true, todos los emails te llegan a vos y no se marca a nadie como contactado.\n// Cuando el texto te guste, cambialo a false.\nconst PRUEBA = true;\nconst MI_EMAIL = 'babkatienda@gmail.com';\n\nconst hoy = new Date().toISOString().slice(0, 10);\nconst esc = v => String(v || '').replace(/[&<>\"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '\"': '&quot;', \"'\": '&#39;' }[c]));\nconst out = [];\nfor (const it of $input.all()) {\n  const p = it.json;\n  const destino = String(p.email || '').split(',')[0].trim();\n  if (!p.osm || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(destino)) continue;\n  const lugar = p.nombre;\n  const tipo = (p.tipo || 'local').toLowerCase();\n  const zona = p.barrio ? ` en ${p.barrio}` : '';\n\n  // ✏️ TEXTO DEL EMAIL: editalo a tu gusto\n  const asunto = `Babka para ${lugar}`;\n  const parrafos = [\n    `Hola, equipo de ${lugar}:`,\n    `Les escribo de Babka, un emprendimiento de babkas artesanales de Buenos Aires. Vimos que son un ${tipo}${zona} y creemos que nuestras babkas pueden sumar a lo que ofrecen.`,\n    `Estamos buscando locales que quieran vender nuestros productos. Si les interesa, les pasamos las condiciones y los precios para revender.`,\n    `Pueden ver lo que hacemos en babka.com.ar y en Instagram @babkatienda.`,\n    `¡Gracias y que tengan un lindo día!`,\n  ];\n  const firma = 'Babka · babka.com.ar · @babkatienda';\n  const baja = 'Si no les interesa, respondan este email y no les volvemos a escribir.';\n\n  const texto = parrafos.join('\\n\\n') + `\\n\\n${firma}\\n\\n${baja}`;\n  const html = parrafos.map(x => `<p>${esc(x)}</p>`).join('') + `<p>${esc(firma)}</p><p style=\"color:#888;font-size:12px\">${esc(baja)}</p>`;\n  out.push({ json: { osm: p.osm, nombre: lugar, para: PRUEBA ? MI_EMAIL : destino, destino_real: destino, asunto: PRUEBA ? '[PRUEBA] ' + asunto : asunto, texto, html, prueba: PRUEBA, hoy } });\n}\nreturn out;"
+      },
+      "id": "3c53b323-0cd0-46dd-8eab-1979b4d14af9",
+      "name": "Armar email",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        900,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "fromEmail": "Babka <babkatienda@gmail.com>",
+        "toEmail": "={{ $json.para }}",
+        "subject": "={{ $json.asunto }}",
+        "emailFormat": "both",
+        "text": "={{ $json.texto }}",
+        "html": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false,
+          "replyTo": "babkatienda@gmail.com"
+        }
+      },
+      "id": "55c763d4-e815-455d-afd3-f7b3ee867a55",
+      "name": "Enviar email",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        1120,
+        100
+      ],
+      "onError": "continueRegularOutput",
+      "webhookId": "f910f349-457a-4038-9f20-4c41de76c1ac"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Marca como contactados los que se enviaron bien (en modo prueba no marca a nadie)\nconst enviados = $('Armar email').all();\nconst out = [];\n$input.all().forEach((it, i) => {\n  const e = enviados[i] && enviados[i].json;\n  if (!e || it.json.error || e.prueba) return;\n  out.push({ json: { osm: e.osm, contactado: e.hoy } });\n});\nreturn out;"
+      },
+      "id": "b97a9379-26d6-47ab-b70c-4c74b3eae455",
+      "name": "Marcar contactados",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "update",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "prospectos"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "osm",
+              "condition": "eq",
+              "keyValue": "={{ $json.osm }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "2060607b-5114-4991-9e09-c0f2a0ec8e95",
+      "name": "Guardar contactado",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1560,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Avisos para la oficina\nconst enviados = $('Armar email').all();\nconst ok = [], fallas = [];\n$input.all().forEach((it, i) => {\n  const e = enviados[i] && enviados[i].json;\n  if (!e) return;\n  (it.json.error ? fallas : ok).push(e);\n});\nconst prueba = enviados[0] && enviados[0].json.prueba;\nconst av = ok.slice(0, 5).map(e => ({ json: { agente: 'lola', estado: 'listo', texto: `${prueba ? 'Prueba enviada: ' : 'Email enviado a '}${e.nombre}` } }));\nav.push({ json: { agente: 'lola', estado: 'listo', texto: `${ok.length} emails ${prueba ? 'de prueba ' : ''}enviados` + (fallas.length ? ` · ${fallas.length} fallaron` : '') } });\nreturn av;"
+      },
+      "id": "12522a26-ca9f-437d-b9fd-84cf5b0a2b5a",
+      "name": "Armar avisos",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1340,
+        220
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:5678/webhook/oficina-evento",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ agente: $json.agente, estado: $json.estado, texto: $json.texto }) }}",
+        "options": {}
+      },
+      "id": "e6039c88-f952-4098-820b-b51b9c4d627b",
+      "name": "Avisar: resultado",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1560,
+        220
+      ],
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "connections": {
+    "Probar": {
+      "main": [
+        [
+          {
+            "node": "Aviso inicio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Días hábiles a las 11": {
+      "main": [
+        [
+          {
+            "node": "Aviso inicio",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aviso inicio": {
+      "main": [
+        [
+          {
+            "node": "Avisar: trabajando",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Avisar: trabajando": {
+      "main": [
+        [
+          {
+            "node": "20 prospectos sin contactar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "20 prospectos sin contactar": {
+      "main": [
+        [
+          {
+            "node": "Armar email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar email": {
+      "main": [
+        [
+          {
+            "node": "Enviar email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar email": {
+      "main": [
+        [
+          {
+            "node": "Marcar contactados",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Armar avisos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Marcar contactados": {
+      "main": [
+        [
+          {
+            "node": "Guardar contactado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Armar avisos": {
+      "main": [
+        [
+          {
+            "node": "Avisar: resultado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
