@@ -1,14 +1,15 @@
 <!DOCTYPE html>
 <html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Oficina virtual de agentes</title>
-<meta name="claude:search" content="Oficina virtual en pixel art donde agentes de IA trabajan en sus escritorios, caminan al archivo, a la pizarra o al café y muestran globos con lo que están haciendo. Tocás un personaje para ver su tarea, cómo se activa, sus herramientas y sus últimos resultados. Parecido a AI Town o a un juego de simulación de oficina.">
+<title>Oficina de Babka</title>
+<link rel="icon" href="https://babka.com.ar/icon-192.png">
+<meta name="claude:search" content="Oficina virtual en pixel art de Babka, con los colores y el logo de la marca, donde agentes de IA trabajan en sus escritorios, caminan al archivo, a la pizarra o al café y muestran globos con lo que están haciendo. Tocás un personaje para ver su tarea, cómo se activa, sus herramientas y sus últimos resultados. Parecido a AI Town o a un juego de simulación de oficina.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@700;800&family=Nunito:wght@400;600;700&family=Pixelify+Sans:wght@500;700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:dark;--bg:#16152a;--panel:#211f3d;--line:#36335e;--ink:#f1eee6;--mut:#a9a4c9;--acc:#ffcf4a;--ok:#6fdc8c}
+:root{color-scheme:dark;--bg:#1a0c29;--panel:#2b1142;--line:#4a2468;--ink:#f8ecff;--mut:#c7b0dd;--acc:#ffd23f;--pink:#e879c0;--brand:#5b1f94;--ok:#7be0a0}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:"Pixelify Sans",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Baloo 2","Trebuchet MS",sans-serif;font-weight:800;line-height:1.05;margin:0}
 button{font:inherit;color:inherit}
 button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -16,14 +17,16 @@ button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 
 <style>
 header{max-width:1240px;margin:0 auto;padding:20px 16px 14px;display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between}
-header h1{font-size:clamp(32px,5vw,48px)}
+header h1{font-size:clamp(32px,5vw,48px);color:var(--acc)}
+.brand{display:flex;gap:14px;align-items:center}.brand img{width:72px;height:72px;border-radius:50%;flex:none;box-shadow:0 0 0 3px var(--acc)}
+header small{display:block;font:700 13px "Baloo 2",sans-serif;letter-spacing:.02em;color:var(--pink)}
 header p{margin:6px 0 0;color:var(--mut)}
 .ctl{display:flex;gap:8px}
-.ctl button{min-height:44px;padding:0 16px;background:var(--panel);border:2px solid var(--line);border-radius:6px;cursor:pointer;font-family:"Pixelify Sans",sans-serif;font-size:16px}
+.ctl button{min-height:44px;padding:0 16px;background:var(--panel);border:2px solid var(--line);border-radius:6px;cursor:pointer;font-family:"Baloo 2",sans-serif;font-weight:700;font-size:16px}
 .ctl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
 </style>
 <header>
-  <div><h1>Oficina virtual</h1><p>Mirá a tus agentes trabajar. Tocá un personaje para ver qué hace.</p></div>
+  <div class="brand"><img src="https://babka.com.ar/icon-192.png" alt="Logo de Babka" width="72" height="72"><div><small>Las recetas de la bobe Nora</small><h1>La oficina de Babka</h1><p>Mirá al equipo trabajar. Tocá un personaje para ver qué hace.</p></div></div>
   <div class="ctl"><button id="pause" aria-pressed="false">Pausar</button><button id="speed">Velocidad ×1</button></div>
 </header>
 
@@ -31,12 +34,12 @@ header p{margin:6px 0 0;color:var(--mut)}
 main{max-width:1240px;margin:0 auto;padding:0 16px 32px;display:grid;gap:16px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:980px){main{grid-template-columns:minmax(0,1fr) 360px}}
 .wrap{align-self:start}
-.stage{position:relative;border:4px solid #0c0b1a;border-radius:8px;overflow:hidden;background:#0c0b1a}
+.stage{position:relative;border:4px solid var(--acc);border-radius:10px;overflow:hidden;background:#1a0c29}
 canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:pointer}
 .ov{position:absolute;inset:0;pointer-events:none}
-.bub{position:absolute;transform:translate(-50%,-100%);background:#fffdf5;color:#1b1a2e;font:600 12px/1.25 Inter,sans-serif;padding:4px 7px;border-radius:6px;border:2px solid #1b1a2e;white-space:nowrap;max-width:34%;overflow:hidden;text-overflow:ellipsis}
+.bub{position:absolute;transform:translate(-50%,-100%);background:#fffdf5;color:#1b1a2e;font:700 12px/1.25 Nunito,sans-serif;padding:4px 7px;border-radius:6px;border:2px solid #1b1a2e;white-space:nowrap;max-width:34%;overflow:hidden;text-overflow:ellipsis}
 .tag{position:absolute;transform:translate(-50%,0);font:500 12px "Pixelify Sans",sans-serif;color:#fff;background:rgba(12,11,26,.78);padding:1px 6px;border-radius:3px;white-space:nowrap}
-.tag.sel{background:var(--acc);color:#1b1a2e}
+.tag.sel{background:var(--acc);color:#2b1142}
 .note{font-size:13px;color:var(--mut);margin:8px 2px 0}
 .note.on{color:var(--ok)}
 @media(max-width:600px){.bub{font-size:10px;padding:2px 4px;border-width:1px}.tag{font-size:10px;padding:0 4px}}
@@ -55,7 +58,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:poi
 .grp{color:var(--acc)}
 dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px;font-size:14px}
 dt{color:var(--mut)}dd{margin:0}
-dd.big{font:700 24px/1 "Pixelify Sans",sans-serif;color:var(--ok)}
+dd.big{font:800 26px/1 "Baloo 2",sans-serif;color:var(--ok)}
 h3{font-size:18px;margin:16px 0 8px}
 ol{list-style:none;margin:0;padding:0;font-size:14px}
 ol li{padding:7px 0;border-top:1px solid var(--line)}
@@ -64,7 +67,7 @@ time{color:var(--acc);font:500 13px "Pixelify Sans",sans-serif;margin-right:8px}
 </style>
 <main>
   <div class="wrap">
-    <div class="stage"><canvas id="cv" width="320" height="180" aria-label="Oficina en pixel art con seis agentes trabajando"></canvas><div class="ov" id="ov"></div></div>
+    <div class="stage"><canvas id="cv" width="320" height="180" aria-label="Oficina de Babka en pixel art con seis agentes trabajando"></canvas><div class="ov" id="ov"></div></div>
     <p class="note" id="note">Datos de ejemplo: los agentes todavía no están conectados a n8n.</p>
   </div>
   <aside class="side">
@@ -90,8 +93,8 @@ const fmt=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).pad
 const R=(c,col,x,y,w,h)=>{c.fillStyle=col;c.fillRect(x,y,w,h)};
 const shade=h=>{const n=parseInt(h.slice(1),16),f=v=>Math.round(v*.72);return 'rgb('+f(n>>16)+','+f(n>>8&255)+','+f(n&255)+')'};
 
-const ST={cafe:{x:292,y:104,label:'Café'},archivo:{x:30,y:98,label:'Archivo'},pizarra:{x:176,y:44,label:'Pizarra'}};
-const TRIP={cafe:'Pausa de café',archivo:'Guardando en la planilla',pizarra:'Anotando en la pizarra'};
+const ST={mostrador:{x:176,y:146,label:'Mostrador'},cafe:{x:292,y:104,label:'Café'},archivo:{x:30,y:98,label:'Archivo'},pizarra:{x:176,y:44,label:'Pizarra'}};
+const TRIP={mostrador:'Probando un knish',cafe:'Pausa de café',archivo:'Guardando en la planilla',pizarra:'Anotando en la pizarra'};
 
 const AG=[
 {id:'mica',name:'Mica',role:'Pedidos Babka',grp:'Babka',shirt:'#e8705a',hair:'#3b2416',skin:'#f1c29a',desk:{x:40,y:60},
@@ -99,7 +102,7 @@ const AG=[
  trig:'Llega un mensaje nuevo',tools:'n8n, Instagram, WhatsApp, Google Sheets',
  work:['Leyendo un mensaje nuevo','Respondiendo productos y precios','Confirmando día de entrega','Calculando el total'],
  res:['Pedido: 2 docenas de knishes para el viernes, Palermo','Pedido: jala trenzada + 6 pastitas, retira en Núñez','Consulta respondida: envíos a Vicente López','Pedido: bandeja para reuniones (6 docenas)','Consulta respondida: precios por mayor'],
- trips:['archivo','archivo','cafe']},
+ trips:['archivo','mostrador','cafe']},
 {id:'tomi',name:'Tomi',role:'Buscador de distribuidores',grp:'Babka',shirt:'#4f8fd9',hair:'#d9a441',skin:'#e0a77e',desk:{x:120,y:60},
  flow:'Busca cafés y almacenes de la zona, los guarda en una planilla y redacta un primer mensaje para cada uno.',
  trig:'Todos los días a las 9',tools:'n8n, Google Maps, Google Sheets, IA',
@@ -111,7 +114,7 @@ const AG=[
  trig:'Lunes a las 10',tools:'n8n, Gemini, Buffer',
  work:['Pensando ideas de posts','Escribiendo el texto','Eligiendo hashtags','Programando en Buffer'],
  res:['Borrador listo: Combo Shabat','Borrador listo: Sambusek de queso','Borrador listo: Jala','Reporte semanal: 3 posts, 120 me gusta'],
- trips:['pizarra','cafe']},
+ trips:['pizarra','mostrador']},
 {id:'lola',name:'Lola',role:'Emails a locales',grp:'Babka',shirt:'#e0567a',hair:'#c98a3a',skin:'#f0c4a0',desk:{x:126,y:120},
  flow:'Toma prospectos con email que todavía no fueron contactados y les manda un email ofreciendo vender los productos de Babka. Máximo 20 por día.',
  trig:'Días hábiles a las 11',tools:'n8n, tabla de prospectos, Gmail',
@@ -135,18 +138,29 @@ const AG=[
 /* fondo fijo */
 const bg=document.createElement('canvas');bg.width=W;bg.height=H;const b=bg.getContext('2d');
 for(let ty=32;ty<H;ty+=16)for(let tx=0;tx<W;tx+=16){R(b,((tx+ty)/16)%2?'#c48c58':'#b98250',tx,ty,16,16);R(b,'#a8743f',tx,ty,16,1);R(b,'#ad7845',tx+8,ty+8,8,1)}
-R(b,'#3b3760',0,0,W,32);for(let x=0;x<W;x+=8)R(b,'#36325a',x,0,1,29);R(b,'#29264a',0,29,W,3);
-for(const wx of [24,236]){R(b,'#29264a',wx,4,48,22);R(b,'#1c2550',wx+2,6,44,18);R(b,'#f4f1d0',wx+36,8,3,3);
+R(b,'#5b1f94',0,0,W,32);for(let x=0;x<W;x+=8)R(b,'#53198a',x,0,1,29);R(b,'#2b1142',0,29,W,3);R(b,'#e879c0',0,28,W,1);
+for(const wx of [24,236]){R(b,'#2b1142',wx,4,48,22);R(b,'#1c2550',wx+2,6,44,18);R(b,'#f4f1d0',wx+36,8,3,3);
  [6,10,4,12,8,5,11,7].forEach((h,i)=>{const x=(wx+2+i*5.5)|0;R(b,'#2c3870',x,24-h,5,h);for(let k=0;k<h-2;k+=3)if((i+k)%2===0)R(b,'#ffd56a',x+1+(k%2)*2,24-h+1+k,1,1)});
- R(b,'#29264a',wx+23,6,2,18)}
+ R(b,'#2b1142',wx+23,6,2,18)}
+// guirnalda de fiestas
+for(let x=2;x<W;x+=8){const c=(x/8|0)%3;R(b,['#ffd23f','#e879c0','#ffffff'][c],x,1,5,2);R(b,['#ffd23f','#e879c0','#ffffff'][c],x+1,3,3,1);R(b,['#ffd23f','#e879c0','#ffffff'][c],x+2,4,1,1)}
+// alfombra violeta
+R(b,'#6d2ba8',96,100,128,10);R(b,'#8a3fc4',98,102,124,6);for(let x=100;x<220;x+=6)R(b,'#ffd23f',x,104,2,2);
 R(b,'#9aa0b8',148,4,56,24);R(b,'#eef1f5',150,6,52,20);R(b,'#e8705a',153,9,20,1);R(b,'#4f8fd9',153,12,26,1);R(b,'#3fb58f',153,15,22,1);R(b,'#1b1a2e',153,19,14,1);
 [[186,8],[190,5],[194,10],[198,3]].forEach(([x,h])=>R(b,'#c06bd6',x,24-h,3,h));R(b,'#7b8098',152,26,48,2);
 R(b,'#6e4527',4,58,20,40);R(b,'#4a2e1a',6,60,16,36);
 const bc=['#e8705a','#4f8fd9','#ffcf4a','#3fb58f'];
 [60,72,84].forEach((y0,row)=>{for(let i=0;i<4;i++)R(b,bc[(i+row)%4],7+i*4,y0+1,3,10);R(b,'#8a5a35',6,y0+11,16,1)});
 R(b,'#6e4527',280,84,24,14);R(b,'#8a5a35',280,84,24,3);R(b,'#4a4a5a',284,70,14,15);R(b,'#6c6c80',284,70,14,3);R(b,'#ff5a4a',294,75,2,2);R(b,'#f2efe6',288,80,4,4);
+/* logo de Babka en la pared */
+const logo=new Image();logo.onload=()=>{b.fillStyle='#ffd23f';b.beginPath();b.arc(116,15,13,0,7);b.fill();b.imageSmoothingEnabled=true;b.drawImage(logo,104,3,24,24)};logo.src='https://babka.com.ar/icon-192.png';
 const plant=(x,y)=>{R(b,'#b0603a',x,y,10,8);R(b,'#8f4c2c',x,y,10,2);R(b,'#3f8f4f',x+1,y-8,3,8);R(b,'#4fae5f',x+4,y-11,3,11);R(b,'#3f8f4f',x+7,y-7,3,7);R(b,'#6fcb7c',x+5,y-12,1,2)};
 plant(304,46);plant(6,160);plant(300,160);
+// mostrador con jala, bandeja de knishes y potes de pastitas
+R(b,'#4a2468',150,156,56,16);R(b,'#5b1f94',150,156,56,4);R(b,'#ffd23f',150,160,56,1);
+R(b,'#d99a3e',154,150,14,6);R(b,'#f0b85c',155,151,3,2);R(b,'#f0b85c',159,152,3,2);R(b,'#f0b85c',163,151,3,2);R(b,'#a8692a',154,155,14,1);
+R(b,'#c9c9d6',172,153,16,3);[0,4,8,12].forEach(i=>R(b,'#e8b765',173+i,151,3,2));
+[[192,'#e6d3a3'],[196,'#8c5a3c'],[200,'#b5c96a']].forEach(([x,c])=>{R(b,'#f4eefa',x,149,4,7);R(b,c,x,151,4,3);R(b,'#5b1f94',x,149,4,1)});
 
 /* agentes */
 AG.forEach((a,i)=>{a.seat={x:a.desk.x+20,y:a.desk.y+4};a.x=a.seat.x;a.y=a.seat.y;a.path=[];a.state='work';a.t=rnd(1,4)+i*.6;a.bub=pick(a.work);a.status='Trabajando';a.face='down';a.f=0;a.flash=0;a.log=[];a.done=0;
