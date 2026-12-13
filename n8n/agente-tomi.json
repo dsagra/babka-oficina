@@ -73,7 +73,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        680,
+        900,
         100
       ]
     },
@@ -115,7 +115,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        900,
+        1120,
         100
       ],
       "retryOnFail": true,
@@ -132,7 +132,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1120,
+        1340,
         100
       ]
     },
@@ -145,7 +145,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1340,
+        1560,
         100
       ]
     },
@@ -163,7 +163,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1560,
+        1780,
         100
       ],
       "onError": "continueRegularOutput"
@@ -230,7 +230,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1340,
+        1560,
         320
       ]
     },
@@ -243,7 +243,7 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1560,
+        1780,
         320
       ]
     },
@@ -280,7 +280,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1780,
+        2000,
         320
       ],
       "onError": "continueRegularOutput"
@@ -294,7 +294,117 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2000,
+        2220,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "table",
+        "operation": "create",
+        "tableName": "prospectos",
+        "columns": {
+          "column": [
+            {
+              "name": "osm",
+              "type": "string"
+            },
+            {
+              "name": "nombre",
+              "type": "string"
+            },
+            {
+              "name": "tipo",
+              "type": "string"
+            },
+            {
+              "name": "barrio",
+              "type": "string"
+            },
+            {
+              "name": "direccion",
+              "type": "string"
+            },
+            {
+              "name": "telefono",
+              "type": "string"
+            },
+            {
+              "name": "email",
+              "type": "string"
+            },
+            {
+              "name": "email_fuente",
+              "type": "string"
+            },
+            {
+              "name": "instagram",
+              "type": "string"
+            },
+            {
+              "name": "web",
+              "type": "string"
+            },
+            {
+              "name": "mapa",
+              "type": "string"
+            },
+            {
+              "name": "encontrado",
+              "type": "string"
+            },
+            {
+              "name": "contactado",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {
+          "createIfNotExists": true
+        }
+      },
+      "id": "63d1e77c-9c13-46e1-b5e5-4a36600347db",
+      "name": "Crear tabla prospectos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        680,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "upsert",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "prospectos"
+        },
+        "matchType": "allConditions",
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "osm",
+              "condition": "eq",
+              "keyValue": "={{ $json.osm }}"
+            }
+          ]
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": []
+        },
+        "options": {}
+      },
+      "id": "d9aa15f0-2f57-440b-b0c8-bef75791c418",
+      "name": "Guardar en tabla",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        2440,
         320
       ]
     }
@@ -337,7 +447,7 @@
       "main": [
         [
           {
-            "node": "Barrios",
+            "node": "Crear tabla prospectos",
             "type": "main",
             "index": 0
           }
@@ -442,6 +552,28 @@
         [
           {
             "node": "Buscar emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Crear tabla prospectos": {
+      "main": [
+        [
+          {
+            "node": "Barrios",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar emails": {
+      "main": [
+        [
+          {
+            "node": "Guardar en tabla",
             "type": "main",
             "index": 0
           }
