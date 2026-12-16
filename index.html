@@ -28,7 +28,7 @@ header p{margin:6px 0 0;color:var(--mut)}
 </style>
 <header>
   <div class="brand"><img src="https://babka.com.ar/icon-192.png" alt="Logo de Babka" width="72" height="72"><div><small>Las recetas de la bobe Nora</small><h1>La oficina de Babka</h1><p>Mirá al equipo trabajar. Tocá un personaje para ver qué hace.</p></div></div>
-  <div class="ctl"><button id="verPros" class="prim">Ver prospectos</button><button id="pause" aria-pressed="false">Pausar</button><button id="speed">Velocidad ×1</button></div>
+  <div class="ctl"><button id="verPros" class="prim">Ver prospectos</button><button id="conn">Conexión</button><button id="pause" aria-pressed="false">Pausar</button><button id="speed">Velocidad ×1</button></div>
 </header>
 
 <style>
@@ -43,6 +43,7 @@ canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:poi
 .tag.sel{background:var(--acc);color:#2b1142}
 .note{font-size:13px;color:var(--mut);margin:8px 2px 0}
 .note.on{color:var(--ok)}
+#connF{margin-top:10px;background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:12px}#connF[hidden]{display:none}#connF label{font-weight:700}
 @media(max-width:600px){.bub{font-size:10px;padding:2px 4px;border-width:1px}.tag{font-size:10px;padding:0 4px}}
 .side{display:grid;gap:16px;align-content:start}
 .card{background:var(--panel);border:2px solid var(--line);border-radius:8px;padding:16px}
@@ -69,7 +70,8 @@ time{color:var(--acc);font:500 13px "Pixelify Sans",sans-serif;margin-right:8px}
 <main>
   <div class="wrap">
     <div class="stage"><canvas id="cv" width="320" height="180" aria-label="Oficina de Babka en pixel art con seis agentes trabajando"></canvas><div class="ov" id="ov"></div></div>
-    <p class="note" id="note">Datos de ejemplo: los agentes todavía no están conectados a n8n.</p>
+    <form id="connF" hidden><label for="connI">Dirección de tu n8n</label><div class="pbar"><input id="connI" type="url" placeholder="https://tu-servidor.tu-red.ts.net" required><button type="submit">Guardar</button><button type="button" id="connL">Usar esta compu</button></div><p class="note">Si n8n corre en tu servidor, poné la dirección https que te dio Tailscale. Se guarda solo en este navegador.</p></form>
+<p class="note" id="note">Datos de ejemplo: los agentes todavía no están conectados a n8n.</p>
   </div>
   <aside class="side">
     <section class="card" id="detail"></section>
@@ -118,7 +120,10 @@ const cv=document.getElementById('cv'),cx=cv.getContext('2d');
 const ov=document.getElementById('ov'),det=document.getElementById('detail'),listEl=document.getElementById('list'),feedEl=document.getElementById('feed');
 const pauseB=document.getElementById('pause'),speedB=document.getElementById('speed');
 let now=0,sel=null,paused=false,spd=1,last=performance.now(),live=false,lastId=0;
-const N8N='http://localhost:5678/webhook/oficina-eventos',noteEl=document.getElementById('note');
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}},lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+const qN8n=new URLSearchParams(location.search).get('n8n');if(qN8n)lsSet('n8nBase',qN8n);
+let BASE=(lsGet('n8nBase')||'http://localhost:5678').replace(/\/+$/,'');
+let N8N=BASE+'/webhook/oficina-eventos';const noteEl=document.getElementById('note');
 const feed=[];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -281,12 +286,12 @@ function apply(a,ev,quiet){const when=new Date(ev.hora),txt=String(ev.texto||'')
  else{result(a,txt,when);a.bub='Listo: '+txt;a.liveUntil=now+8}}
 async function poll(){try{const res=await fetch(N8N+'?desde='+lastId,{cache:'no-store'});if(!res.ok)throw new Error(res.status);const d=await res.json();
   if(!live){live=true;feed.length=0;AG.forEach(a=>{a.log=[];a.done=0;a.bub=null;a.status='Esperando trabajo'})}
-  noteEl.textContent='En vivo: conectado a tu n8n.';noteEl.classList.add('on');
+  noteEl.textContent='En vivo: conectado a tu n8n ('+BASE.replace(/^https?:\/\//,'')+').';noteEl.classList.add('on');
   const quiet=lastId===0;(d.eventos||[]).forEach(ev=>{lastId=Math.max(lastId,Number(ev.id)||0);const a=AG.find(x=>x.id===String(ev.agente));if(a)apply(a,ev,quiet)});
   renderFeed();renderDetail()}
  catch(e){if(live){noteEl.textContent='Se cortó la conexión con n8n. Reintentando…';noteEl.classList.remove('on')}}}
 /* prospectos */
-const PROS_URL='http://localhost:5678/webhook/oficina-prospectos';
+let PROS_URL=BASE+'/webhook/oficina-prospectos';
 const prosEl=document.getElementById('pros'),prosB=document.getElementById('prosB'),prosM=document.getElementById('prosM'),prosT=document.getElementById('prosT2'),prosK=document.getElementById('prosK'),prosQ=document.getElementById('prosQ');
 let pros=[],filtro='todos';
 const waNum=t=>{let d=String(t||'').replace(/\(WhatsApp\)/,'').replace(/[^0-9]/g,'');if(!d)return '';d=d.replace(/^0+/,'');if(d.startsWith('54'))d=d.slice(2);if(d.startsWith('9'))d=d.slice(1);d=d.replace(/^0+/,'');const m=d.match(/^(\d{2,4})15(\d{6,8})$/);if(m&&(m[1]+m[2]).length===10)d=m[1]+m[2];if(d.length===8)d='11'+d;return d.length===10?'549'+d:''};
@@ -312,6 +317,12 @@ document.getElementById('prosX').addEventListener('click',()=>{prosEl.hidden=tru
 prosQ.addEventListener('input',prosRender);
 prosEl.querySelectorAll('[data-f]').forEach(bt=>bt.addEventListener('click',()=>{filtro=bt.dataset.f;prosEl.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===bt));prosRender()}));
 det.addEventListener('click',e=>{if(e.target.closest('#detPros'))prosOpen()});
+/* conexión con n8n */
+const connF=document.getElementById('connF'),connI=document.getElementById('connI');
+const setBase=v=>{BASE=v.replace(/\/+$/,'');lsSet('n8nBase',BASE);N8N=BASE+'/webhook/oficina-eventos';PROS_URL=BASE+'/webhook/oficina-prospectos';live=false;lastId=0;noteEl.textContent='Conectando con '+BASE+'…';noteEl.classList.remove('on');connF.hidden=true;poll()};
+document.getElementById('conn').addEventListener('click',()=>{connF.hidden=!connF.hidden;connI.value=BASE;if(!connF.hidden)connI.focus()});
+connF.addEventListener('submit',e=>{e.preventDefault();setBase(connI.value.trim())});
+document.getElementById('connL').addEventListener('click',()=>setBase('http://localhost:5678'));
 select(AG[0]);renderFeed();setInterval(liveUI,300);requestAnimationFrame(loop);poll();setInterval(poll,5000);
 }
 </script>
