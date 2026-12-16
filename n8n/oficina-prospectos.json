@@ -1,0 +1,63 @@
+{
+  "name": "Oficina - prospectos",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "oficina-prospectos",
+        "responseMode": "lastNode",
+        "responseData": "allEntries",
+        "options": {
+          "allowedOrigins": "https://dsagra.github.io"
+        }
+      },
+      "id": "e56b1298-e7c3-4796-a02a-ed3a917890f0",
+      "name": "Pedir prospectos",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "0a2f6eba-f6a9-4b07-8c57-35af5e814156"
+    },
+    {
+      "parameters": {
+        "resource": "row",
+        "operation": "get",
+        "dataTableId": {
+          "__rl": true,
+          "mode": "name",
+          "value": "prospectos"
+        },
+        "returnAll": true
+      },
+      "id": "5427c5a8-5292-4609-ac7f-fa0557e23bc5",
+      "name": "Leer tabla prospectos",
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        240,
+        0
+      ],
+      "alwaysOutputData": true
+    }
+  ],
+  "connections": {
+    "Pedir prospectos": {
+      "main": [
+        [
+          {
+            "node": "Leer tabla prospectos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false
+  }
+}

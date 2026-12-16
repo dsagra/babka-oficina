@@ -24,10 +24,11 @@ header p{margin:6px 0 0;color:var(--mut)}
 .ctl{display:flex;gap:8px}
 .ctl button{min-height:44px;padding:0 16px;background:var(--panel);border:2px solid var(--line);border-radius:6px;cursor:pointer;font-family:"Baloo 2",sans-serif;font-weight:700;font-size:16px}
 .ctl button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.ctl{flex-wrap:wrap}.ctl button.prim{background:var(--acc);color:#2b1142;border-color:var(--acc)}
 </style>
 <header>
   <div class="brand"><img src="https://babka.com.ar/icon-192.png" alt="Logo de Babka" width="72" height="72"><div><small>Las recetas de la bobe Nora</small><h1>La oficina de Babka</h1><p>Mirá al equipo trabajar. Tocá un personaje para ver qué hace.</p></div></div>
-  <div class="ctl"><button id="pause" aria-pressed="false">Pausar</button><button id="speed">Velocidad ×1</button></div>
+  <div class="ctl"><button id="verPros" class="prim">Ver prospectos</button><button id="pause" aria-pressed="false">Pausar</button><button id="speed">Velocidad ×1</button></div>
 </header>
 
 <style>
@@ -76,6 +77,39 @@ time{color:var(--acc);font:500 13px "Pixelify Sans",sans-serif;margin-right:8px}
     <section class="card"><h2>Actividad</h2><ol id="feed"></ol></section>
   </aside>
 </main>
+
+<style>
+#pros{max-width:1240px;margin:0 auto;padding:0 16px 48px;scroll-margin-top:16px}
+#pros[hidden]{display:none}
+.ph{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:14px}
+.ph h2{font-size:clamp(28px,4vw,40px);color:var(--acc)}
+.ph p{margin:4px 0 0;color:var(--mut)}
+.pbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pbar input{flex:1 1 220px;min-height:44px;font:16px Nunito,sans-serif;padding:0 12px;border-radius:8px;border:2px solid var(--line);background:var(--panel);color:var(--ink)}
+.pbar button{min-height:44px;padding:0 14px;border-radius:8px;border:2px solid var(--line);background:var(--panel);cursor:pointer;font:700 15px "Baloo 2",sans-serif}
+.pbar button[aria-pressed=true]{border-color:var(--acc);color:var(--acc)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.kpis div{background:var(--panel);border:2px solid var(--line);border-radius:10px;padding:10px 14px}
+.kpis b{display:block;font:800 30px/1 "Baloo 2",sans-serif;color:var(--acc)}
+.kpis span{font-size:14px;color:var(--mut)}
+.tw{overflow-x:auto;background:var(--panel);border:2px solid var(--line);border-radius:10px}
+#pros table{border-collapse:collapse;width:100%;font-size:14px}
+#pros th,#pros td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+#pros th{color:var(--mut);font-weight:700;white-space:nowrap}
+#pros td a{color:var(--acc)}
+.chip{display:inline-block;margin:0 6px 4px 0;padding:2px 8px;border-radius:999px;font-weight:700;font-size:13px;text-decoration:none}
+.chip.wa{background:#1f7a46;color:#fff!important}.chip.em{background:var(--brand);color:#fff!important}
+.ok2{color:var(--ok);font-weight:700}
+.msg{padding:18px;color:var(--mut)}
+</style>
+<section id="pros" hidden aria-labelledby="prosT">
+  <div class="ph"><div><h2 id="prosT">Prospectos de Tomi</h2><p>Los negocios que encontró Tomi, con su email o WhatsApp. Se leen en vivo de tu n8n.</p></div>
+  <div class="pbar"><button id="prosRe">Actualizar</button><button id="prosX">Cerrar</button></div></div>
+  <div class="kpis" id="prosK"></div>
+  <div class="pbar"><input id="prosQ" type="search" placeholder="Buscar por nombre, barrio o tipo" aria-label="Buscar prospectos">
+    <button data-f="todos" aria-pressed="true">Todos</button><button data-f="email" aria-pressed="false">Con email</button><button data-f="wa" aria-pressed="false">Con WhatsApp</button><button data-f="pend" aria-pressed="false">Sin contactar</button></div>
+  <div class="tw scroll"><div class="msg" id="prosM">Cargando…</div><table id="prosT2" hidden><thead><tr><th>Negocio</th><th>Tipo</th><th>Barrio</th><th>Contacto</th><th>Instagram</th><th>Lola</th></tr></thead><tbody id="prosB"></tbody></table></div>
+</section>
 
 <script>
 {
@@ -225,7 +259,7 @@ function select(a){sel=a;listEl.querySelectorAll('.ag').forEach(bt=>bt.setAttrib
 function renderDetail(){const a=sel;
  det.innerHTML=`<div class="dh"><i style="background:${a.shirt}"></i><div><h2>${a.name}</h2><p>${a.role} · <span class="grp">${a.grp}</span></p></div></div>
  <dl><dt>Qué hace</dt><dd>${a.flow}</dd><dt>Se activa</dt><dd>${a.trig}</dd><dt>Herramientas</dt><dd>${a.tools}</dd><dt>Ahora</dt><dd id="dnow"></dd><dt>Resultados</dt><dd class="big" id="dcount"></dd></dl>
- <h3>Últimos resultados</h3><ol>${a.log.map(r=>`<li><time>${esc(r.t)}</time>${esc(r.txt)}</li>`).join('')}</ol>`;liveUI()}
+ ${a.id==='tomi'||a.id==='lola'?'<p><button id="detPros" class="ag" style="justify-content:center;border-color:var(--acc);color:var(--acc);font-weight:700">Ver todos los prospectos</button></p>':''}<h3>Últimos resultados</h3><ol>${a.log.map(r=>`<li><time>${esc(r.t)}</time>${esc(r.txt)}</li>`).join('')}</ol>`;liveUI()}
 function renderFeed(){feedEl.innerHTML=feed.slice(0,12).map(f=>`<li><time>${esc(f.r.t)}</time><b style="color:${f.a.shirt}">${f.a.name}</b>${esc(f.r.txt)}</li>`).join('')}
 function liveUI(){AG.forEach(a=>{document.getElementById('s-'+a.id).textContent=stText(a);document.getElementById('c-'+a.id).textContent=a.done});
  const n=document.getElementById('dnow'),c=document.getElementById('dcount');if(n&&sel){n.textContent=stText(sel);c.textContent=sel.done}}
@@ -251,6 +285,33 @@ async function poll(){try{const res=await fetch(N8N+'?desde='+lastId,{cache:'no-
   const quiet=lastId===0;(d.eventos||[]).forEach(ev=>{lastId=Math.max(lastId,Number(ev.id)||0);const a=AG.find(x=>x.id===String(ev.agente));if(a)apply(a,ev,quiet)});
   renderFeed();renderDetail()}
  catch(e){if(live){noteEl.textContent='Se cortó la conexión con n8n. Reintentando…';noteEl.classList.remove('on')}}}
+/* prospectos */
+const PROS_URL='http://localhost:5678/webhook/oficina-prospectos';
+const prosEl=document.getElementById('pros'),prosB=document.getElementById('prosB'),prosM=document.getElementById('prosM'),prosT=document.getElementById('prosT2'),prosK=document.getElementById('prosK'),prosQ=document.getElementById('prosQ');
+let pros=[],filtro='todos';
+const waNum=t=>{let d=String(t||'').replace(/\(WhatsApp\)/,'').replace(/[^0-9]/g,'');if(!d)return '';d=d.replace(/^0+/,'');if(d.startsWith('54'))d=d.slice(2);if(d.startsWith('9'))d=d.slice(1);d=d.replace(/^0+/,'');const m=d.match(/^(\d{2,4})15(\d{6,8})$/);if(m&&(m[1]+m[2]).length===10)d=m[1]+m[2];if(d.length===8)d='11'+d;return d.length===10?'549'+d:''};
+const igUrl=v=>{v=String(v||'').trim();if(!v)return '';return v.startsWith('http')?v:'https://instagram.com/'+v.replace(/^@/,'')};
+const esWa=p=>/WhatsApp/.test(p.telefono||'');
+function prosRender(){
+ const q=prosQ.value.trim().toLowerCase();
+ const lista=pros.filter(p=>(filtro==='todos'||(filtro==='email'&&p.email)||(filtro==='wa'&&esWa(p))||(filtro==='pend'&&!p.contactado))&&(!q||[p.nombre,p.barrio,p.tipo].join(' ').toLowerCase().includes(q)));
+ const n=(f)=>pros.filter(f).length;
+ prosK.innerHTML=[[pros.length,'prospectos'],[n(p=>p.email),'con email'],[n(esWa),'con WhatsApp'],[n(p=>p.contactado),'contactados por Lola']].map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+ prosB.innerHTML=lista.slice(0,500).map(p=>{const wa=esWa(p)?waNum(p.telefono):'';const msg=encodeURIComponent('¡Hola! Les escribo de Babka, comida casera de las recetas de la bobe Nora (babka.com.ar). Estamos buscando locales que quieran vender nuestros productos. ¿Les interesa que les pasemos las condiciones?');
+  const em=String(p.email||'').split(',')[0].trim();
+  return `<tr><td><b>${esc(p.nombre)}</b>${p.direccion?`<br><span style="color:var(--mut)">${esc(p.direccion)}</span>`:''}</td><td>${esc(p.tipo)}</td><td>${esc(p.barrio)}</td><td>${em?`<a class="chip em" href="mailto:${esc(em)}">${esc(em)}</a>`:''}${wa?`<a class="chip wa" href="https://wa.me/${wa}?text=${msg}" target="_blank" rel="noopener">WhatsApp ${esc(String(p.telefono).replace(/\s*\(WhatsApp\)/,''))}</a>`:''}</td><td>${p.instagram?`<a href="${esc(igUrl(p.instagram))}" target="_blank" rel="noopener">${esc(p.instagram)}</a>`:''}</td><td>${p.contactado?`<span class="ok2">Email ${esc(p.contactado)}</span>`:'—'}</td></tr>`}).join('');
+ prosT.hidden=!lista.length;prosM.hidden=!!lista.length;if(!lista.length)prosM.textContent=pros.length?'Ningún prospecto coincide con la búsqueda.':'La tabla está vacía. Corré a Tomi en n8n para llenarla.';
+}
+async function prosLoad(){prosM.hidden=false;prosT.hidden=true;prosM.textContent='Cargando…';
+ try{const r=await fetch(PROS_URL,{cache:'no-store'});if(!r.ok)throw new Error('n8n respondió '+r.status);let d=await r.json();if(!Array.isArray(d))d=[d];pros=d.filter(p=>p&&p.nombre).sort((a,b)=>String(b.encontrado||'').localeCompare(String(a.encontrado||''))||String(a.nombre).localeCompare(String(b.nombre)));prosRender()}
+ catch(e){prosK.innerHTML='';prosM.textContent='No pude leer los prospectos de tu n8n. Revisá que n8n esté abierto y que el flujo "Oficina - prospectos" esté publicado. ('+e.message+')'}}
+function prosOpen(){prosEl.hidden=false;prosEl.scrollIntoView({block:'start'});prosLoad()}
+document.getElementById('verPros').addEventListener('click',prosOpen);
+document.getElementById('prosRe').addEventListener('click',prosLoad);
+document.getElementById('prosX').addEventListener('click',()=>{prosEl.hidden=true});
+prosQ.addEventListener('input',prosRender);
+prosEl.querySelectorAll('[data-f]').forEach(bt=>bt.addEventListener('click',()=>{filtro=bt.dataset.f;prosEl.querySelectorAll('[data-f]').forEach(x=>x.setAttribute('aria-pressed',x===bt));prosRender()}));
+det.addEventListener('click',e=>{if(e.target.closest('#detPros'))prosOpen()});
 select(AG[0]);renderFeed();setInterval(liveUI,300);requestAnimationFrame(loop);poll();setInterval(poll,5000);
 }
 </script>
