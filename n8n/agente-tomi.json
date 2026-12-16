@@ -138,15 +138,15 @@
     },
     {
       "parameters": {
-        "jsCode": "// Arma los avisos para la oficina: hasta 8 prospectos, un total y el resumen por barrio\nconst items = $input.all().map(i => i.json);\nconst ps = items.filter(p => p.nombre);\nconst resumen = (items.find(i => i.resumen) || {}).resumen || '';\nconst av = ps.slice(0, 8).map(p => ({ json: { agente: 'tomi', estado: 'listo', texto: `Nuevo prospecto: ${p.tipo || 'negocio'} ${p.nombre} en ${p.barrio}` } }));\nav.push({ json: { agente: 'tomi', estado: 'listo', texto: ps.length ? `${ps.length} prospectos nuevos en total` : 'Sin prospectos nuevos hoy' } });\nif (resumen) av.push({ json: { agente: 'tomi', estado: 'listo', texto: resumen } });\nreturn av;"
+        "jsCode": "// Arma los avisos para la oficina: hasta 8 prospectos, un total y el resumen por barrio\nconst items = $input.all().map(i => i.json);\nconst ps = items.filter(p => p.nombre);\nconst resumen = (($('Solo nuevos').all().map(i => i.json)).find(i => i.resumen) || {}).resumen || '';\nconst av = ps.slice(0, 8).map(p => ({ json: { agente: 'tomi', estado: 'listo', texto: `Nuevo prospecto: ${p.tipo || 'negocio'} ${p.nombre} en ${p.barrio}` } }));\nav.push({ json: { agente: 'tomi', estado: 'listo', texto: ps.length ? `${ps.length} prospectos nuevos con email o WhatsApp` : 'Sin prospectos nuevos con email o WhatsApp hoy' } });\nif (resumen) av.push({ json: { agente: 'tomi', estado: 'listo', texto: resumen } });\nreturn av;"
       },
       "id": "6fc15a62-c005-4c18-bc2a-0935651a0a61",
       "name": "Armar avisos",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1560,
-        100
+        2440,
+        520
       ]
     },
     {
@@ -163,8 +163,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1780,
-        100
+        2660,
+        520
       ],
       "onError": "continueRegularOutput"
     },
@@ -287,7 +287,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Busca emails en el HTML de cada web y los suma a la lista completa de negocios\nconst visitas = $('Con web').all();\nconst encontrados = {};\nconst malos = /\\.(png|jpe?g|gif|webp|svg|css|js)$|example\\.|sentry|wixpress|domain\\.com|email\\.com|tudominio|yourdomain|@2x/i;\n$input.all().forEach((it, i) => {\n  const v = visitas[i] && visitas[i].json;\n  if (!v || !v.osm) return;\n  let html = it.json.data;\n  if (typeof html !== 'string') return;\n  html = html.replace(/&#64;|&#x40;|\\[at\\]|\\(at\\)/gi, '@').replace(/%40/g, '@');\n  const lista = [...new Set((html.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || []).map(e => e.toLowerCase()))]\n    .filter(e => !malos.test(e));\n  if (!lista.length) return;\n  // Preferimos los emails del mismo dominio que la web\n  const dom = v.url.replace(/^https?:\\/\\/(www\\.)?/, '').split('/')[0];\n  lista.sort((a, b) => (b.endsWith(dom) ? 1 : 0) - (a.endsWith(dom) ? 1 : 0));\n  encontrados[v.osm] = lista.slice(0, 2).join(', ');\n});\nconst conContacto = $('Solo negocios').all().map(it => {\n  const p = { ...it.json };\n  if (!p.email && encontrados[p.osm]) { p.email = encontrados[p.osm]; p.email_fuente = 'web'; }\n  return { json: p };\n})\n  // Solo guardamos los que tienen email o WhatsApp: sin eso no hay forma de contactarlos\n  .filter(it => it.json.email || /WhatsApp/.test(it.json.telefono || ''));\nreturn conContacto;"
+        "jsCode": "// Busca emails en el HTML de cada web y los suma a la lista completa de negocios\nconst visitas = $('Con web').all();\nconst encontrados = {};\nconst malos = /\\.(png|jpe?g|gif|webp|svg|css|js)$|example\\.|sentry|wixpress|domain\\.com|email\\.com|tudominio|yourdomain|@2x/i;\n$input.all().forEach((it, i) => {\n  const v = visitas[i] && visitas[i].json;\n  if (!v || !v.osm) return;\n  let html = it.json.data;\n  if (typeof html !== 'string') return;\n  html = html.replace(/&#64;|&#x40;|\\[at\\]|\\(at\\)/gi, '@').replace(/%40/g, '@');\n  const lista = [...new Set((html.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi) || []).map(e => e.toLowerCase()))]\n    .filter(e => !malos.test(e));\n  if (!lista.length) return;\n  // Preferimos los emails del mismo dominio que la web\n  const dom = v.url.replace(/^https?:\\/\\/(www\\.)?/, '').split('/')[0];\n  lista.sort((a, b) => (b.endsWith(dom) ? 1 : 0) - (a.endsWith(dom) ? 1 : 0));\n  encontrados[v.osm] = lista.slice(0, 2).join(', ');\n});\nconst conContacto = $('Solo negocios').all().map(it => {\n  const p = { ...it.json };\n  if (!p.email && encontrados[p.osm]) { p.email = encontrados[p.osm]; p.email_fuente = 'web'; }\n  return { json: p };\n})\n  // Solo guardamos los que tienen email o WhatsApp: sin eso no hay forma de contactarlos\n  .filter(it => it.json.email || /WhatsApp/.test(it.json.telefono || ''));\nreturn conContacto.length ? conContacto : [{ json: { vacio: true } }];"
       },
       "id": "49b0d55c-36db-4672-baa7-b375afc2d350",
       "name": "Buscar emails",
@@ -404,6 +404,19 @@
       "type": "n8n-nodes-base.dataTable",
       "typeVersion": 1.1,
       "position": [
+        2660,
+        320
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Deja pasar solo negocios reales para guardar en la tabla\nreturn $input.all().filter(i => i.json.osm);"
+      },
+      "id": "04d1e1dc-b486-4e6b-bd2f-a05fce21cb24",
+      "name": "Para guardar",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
         2440,
         320
       ]
@@ -479,11 +492,6 @@
     "Solo nuevos": {
       "main": [
         [
-          {
-            "node": "Armar avisos",
-            "type": "main",
-            "index": 0
-          },
           {
             "node": "Solo negocios",
             "type": "main",
@@ -570,6 +578,22 @@
       ]
     },
     "Buscar emails": {
+      "main": [
+        [
+          {
+            "node": "Para guardar",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Armar avisos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Para guardar": {
       "main": [
         [
           {
